@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: 'go.mod'
+          cache: true
+
+      - name: Install mise
+        uses: jdx/mise-action@v2
+        with:
+          cache: true
+        env:
+          MISE_GO_VERSION: system
+
+
+      - name: Run tests
+        run: mise run test
+        env:
+          MISE_GO_VERSION: system
