@@ -11,9 +11,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
-      - name: Setup mise
+
+      - name: Install mise
         uses: jdx/mise-action@v2
-        
+        with:
+          cache: true
+
+      - name: Get Go version
+        id: go-version
+        run: echo "version=$(go env GOVERSION)" >> $GITHUB_OUTPUT
+
+      - name: Cache Go modules
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: ${{ runner.os }}-go-${{ steps.go-version.outputs.version }}-${{ hashFiles('**/go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-go-${{ steps.go-version.outputs.version }}-
+
       - name: Run tests
         run: mise run test
