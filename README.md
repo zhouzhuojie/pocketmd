@@ -12,9 +12,11 @@ Adopting an "HTML-First" architecture, it delivers a TUI-inspired aesthetic with
 - **Self-Hostable**: Engineered for lightweight deployment, offering transparent data visualization without the complexity of heavy administrative dashboards.
 - **Zero Build Dependencies**: Purely Go-based implementation requiring no Node.js runtime, build pipelines, or complex asset bundling.
 
-<img src="docs/screenshots/landing.png" width="70%" />
-<img src="docs/screenshots/table.png" width="70%" />
-<img src="docs/screenshots/side_panel.png" width="70%" />
+<p align="center">
+  <img src="docs/screenshots/landing.png" width="70%" />
+  <img src="docs/screenshots/table.png" width="70%" />
+  <img src="docs/screenshots/side_panel.png" width="70%" />
+</p>
 
 ## Features
 
