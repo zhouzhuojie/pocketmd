@@ -31,13 +31,14 @@ type CollectionConfig struct {
 
 // isCollectionAllowed checks if a collection name matches the whitelist.
 // Patterns support prefix matching with * suffix (e.g., "public_*" matches "public_posts").
-// Empty whitelist allows all collections.
+// A single "*" allows all collections.
+// Empty whitelist denies all collections for security.
 func isCollectionAllowed(name string, patterns []string) bool {
 	if len(patterns) == 0 {
-		return true
+		return false
 	}
 	for _, pattern := range patterns {
-		if pattern == name {
+		if pattern == "*" || pattern == name {
 			return true
 		}
 		if strings.HasSuffix(pattern, "*") && strings.HasPrefix(name, strings.TrimSuffix(pattern, "*")) {
