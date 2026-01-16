@@ -1,0 +1,8 @@
+[tools]
+go = "latest"
+
+[tasks]
+default = { alias = "dev", description = "Default task: run dev" }
+codegen = { run = ["go tool templ generate", "go generate ./..."], description = "Generate templ and other code" }
+test = { run = ["go test ./... -v"], depends = ["codegen"], description = "Run tests" }
+dev = { run = ["go tool air"], depends = ["codegen"], description = "Run dev server with hot reload" }

@@ -1,0 +1,461 @@
+package render
+
+import (
+	"fmt"
+	"strings"
+	"encoding/json"
+	"github.com/pocketbase/pocketbase/core"
+)
+
+// Helper to safely serialize JSON for script tags
+func jsonString(v interface{}) string {
+	b, _ := json.Marshal(v)
+	return string(b)
+}
+
+// Icon for sort
+templ SortIcon(direction string) {
+	if direction == "asc" {
+		<span class="sort-icon">▲</span>
+	} else if direction == "desc" {
+		<span class="sort-icon">▼</span>
+	}
+}
+
+// Inline copy button for ID column - replaces dropdown with simple copy symbol
+templ InlineCopyButton(recordId string) {
+	<button class="inline-copy-btn" data-id={ recordId } title="Copy MD/JSON">
+		<span class="copy-symbol">⧉</span>
+	</button>
+}
+
+// Filter Syntax Guide
+templ FilterGuide(fields []core.Field) {
+	<div class="syntax-dropdown" id="syntax-dropdown">
+		<button class="syntax-toggle" id="syntax-toggle">Syntax Guide</button>
+		<div class="dropdown">
+			<div class="syntax-header">FILTER SYNTAX</div>
+			<div class="syntax-content">
+				for _, f := range fields {
+					switch f.Type() {
+					case "text", "email", "url":
+						<div class="syntax-group">
+							<div class="syntax-label">{ f.GetName() } ({ f.Type() })</div>
+							<div class="syntax-examples">
+								<button class="syntax-btn" data-filter={ fmt.Sprintf("%s ~ 'pattern'", f.GetName()) }>{ fmt.Sprintf("%s ~ 'pattern'", f.GetName()) }</button>
+								<button class="syntax-btn" data-filter={ fmt.Sprintf("%s = 'exact'", f.GetName()) }>{ fmt.Sprintf("%s = 'exact'", f.GetName()) }</button>
+							</div>
+						</div>
+					case "number":
+						<div class="syntax-group">
+							<div class="syntax-label">{ f.GetName() } ({ f.Type() })</div>
+							<div class="syntax-examples">
+								<button class="syntax-btn" data-filter={ fmt.Sprintf("%s > 10", f.GetName()) }>{ fmt.Sprintf("%s > 10", f.GetName()) }</button>
+								<button class="syntax-btn" data-filter={ fmt.Sprintf("%s <= 5", f.GetName()) }>{ fmt.Sprintf("%s <= 5", f.GetName()) }</button>
+							</div>
+						</div>
+					case "bool":
+						<div class="syntax-group">
+							<div class="syntax-label">{ f.GetName() } ({ f.Type() })</div>
+							<div class="syntax-examples">
+								<button class="syntax-btn" data-filter={ fmt.Sprintf("%s = true", f.GetName()) }>{ fmt.Sprintf("%s = true", f.GetName()) }</button>
+								<button class="syntax-btn" data-filter={ fmt.Sprintf("%s = false", f.GetName()) }>{ fmt.Sprintf("%s = false", f.GetName()) }</button>
+							</div>
+						</div>
+					case "select":
+						if sf, ok := f.(*core.SelectField); ok {
+							<div class="syntax-group">
+								<div class="syntax-label">{ f.GetName() } ({ f.Type() })</div>
+								<div class="syntax-examples">
+									for _, v := range sf.Values {
+										<button class="syntax-btn" data-filter={ fmt.Sprintf("%s = '%s'", f.GetName(), v) }>{ fmt.Sprintf("%s = '%s'", f.GetName(), v) }</button>
+									}
+								</div>
+							</div>
+						}
+					}
+				}
+				<div class="syntax-group">
+					<div class="syntax-label">COMPLEX</div>
+					<div class="syntax-examples">
+						<button class="syntax-btn" data-filter="(views > 100 && verified = true)">(views > 100 && verified = true)</button>
+						<button class="syntax-btn" data-filter="title ~ 'promo' || title ~ 'deal'">title ~ 'promo' || title ~ 'deal'</button>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+}
+
+// Main View Component
+templ TableView(collection string, records []*core.Record, columns []string, prefix string, customCSS string, params ServerParams, fields []core.Field, seo SEOData) {
+	<!DOCTYPE html>
+	<html lang="en">
+	<head>
+		<meta charset="UTF-8"/>
+		<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+		<title>{ seo.Title }</title>
+		if seo.Description != "" {
+			<meta name="description" content={ seo.Description }/>
+		}
+		if seo.Keywords != "" {
+			<meta name="keywords" content={ seo.Keywords }/>
+		}
+		<meta property="og:title" content={ seo.Title }/>
+		if seo.Description != "" {
+			<meta property="og:description" content={ seo.Description }/>
+		}
+		if seo.OGImage != "" {
+			<meta property="og:image" content={ seo.OGImage }/>
+		}
+		<meta property="og:type" content="website"/>
+		<link rel="stylesheet" href={ prefix + "/static/" + assetName("style.css") }/>
+		if customCSS != "" {
+			<style>
+				{ customCSS }
+			</style>
+		}
+		if seo.CanonicalURL != "" {
+			<link rel="canonical" href={ seo.CanonicalURL }/>
+		}
+	</head>
+	<body>
+		<div class="app-container">
+			<header class="app-header">
+				<div class="brand">
+					<h1>
+						<a href={ templ.SafeURL(prefix + "/") } style="text-decoration: none; color: inherit;">PocketMD</a>
+					</h1>
+					<div class="collection-badge">{ collection }</div>
+				</div>
+				
+				<div class="controls-area">
+					<span class="live-indicator live-indicator-only" id="live-indicator" title="Live streaming realtime data"></span>
+					<div class="input-bar">
+						<div class="input-group search-group">
+							<span class="prefix">/</span>
+							<input type="text" id="global-search" class="bare-input" placeholder="search..." value={ params.Search } autocomplete="off" />
+							if params.Search != "" {
+								<button id="search-clear" class="clear-btn">×</button>
+							}
+						</div>
+
+						<div class="input-group filter-group">
+							<span class="prefix">∇</span>
+							<input type="text" id="filter-input" class="bare-input" placeholder="filter expr..." value={ params.Filter } autocomplete="off" class={ templ.KV("input-error", params.Error != "") } />
+							if params.Filter != "" {
+								<button id="filter-clear" class="clear-btn">×</button>
+							}
+							if params.Error != "" {
+								<span class="error-badge">!</span>
+								<div class="error-tooltip">{ params.Error }</div>
+							}
+							@FilterGuide(fields)
+						</div>
+					</div>
+
+					<div class="pagination-container">
+						<select id="per-page-select" class="select-input">
+							for _, n := range []int{50, 100, 200, 500} {
+								<option value={ fmt.Sprintf("%d", n) } selected?={ params.PerPage == n }>{ fmt.Sprintf("%d", n) }</option>
+							}
+						</select>
+						<div class="pagination-controls">
+							<button class="btn" id="prev-btn" disabled?={ params.Page <= 1 }>&lt;</button>
+							<span class="page-info">{ fmt.Sprintf("%d", params.Page) }</span>
+							<button class="btn" id="next-btn">&gt;</button>
+						</div>
+						<button class="btn" id="copy-curl-btn" title="Copy cURL command for markdown output">cURL</button>
+					</div>
+				</div>
+			</header>
+
+			<div class="table-container">
+				<table id="data">
+					<thead>
+						<tr>
+							<th data-col="id" class="id-column">
+								<div class="th-content">
+									id
+									if params.Sort == "id" {
+										@SortIcon("asc")
+									} else if params.Sort == "-id" {
+										@SortIcon("desc")
+									}
+								</div>
+							</th>
+							for _, col := range columns {
+								if col != "id" {
+									<th data-col={ col } class={ templ.KV("active-sort", strings.Contains(params.Sort, col)) }>
+										<div class="th-content">
+											{ col }
+											if params.Sort == col {
+												@SortIcon("asc")
+											} else if params.Sort == "-" + col {
+												@SortIcon("desc")
+											}
+										</div>
+									</th>
+								}
+							}
+						</tr>
+					</thead>
+					<tbody>
+						for _, record := range records {
+							<tr data-id={ record.Id }>
+								<td data-col="id" class="id-cell">
+									<span class="id-value">{ record.Id }</span>
+									@InlineCopyButton(record.Id)
+								</td>
+								for _, col := range columns {
+									if col != "id" {
+										<td data-col={ col }>@FormatValueWithCopy(record, col)</td>
+									}
+								}
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+			
+			<footer class="app-footer">
+				<span class="status-message">READY. { fmt.Sprintf("%d", len(records)) } records loaded.</span>
+				<div class="shortcuts">
+					<span>[search: /]</span>
+					<span>[filter: s]</span>
+				</div>
+			</footer>
+		</div>
+
+		// Side Panel for Record View
+		<div id="side-panel" class="side-panel">
+			<div class="side-panel-header">
+				<span class="side-panel-title" id="side-panel-title">Record Details</span>
+				<button class="side-panel-close" id="side-panel-close">×</button>
+			</div>
+			<div class="side-panel-content">
+				
+				// Markdown API Section
+				<div class="api-card">
+					<div class="api-header">
+						<span class="api-title">Markdown API</span>
+						<span class="api-badge">LLM OPTIMIZED</span>
+					</div>
+					<p class="api-desc">Fetch this data as a clean Markdown table, perfect for LLM context windows.</p>
+					
+					// Request Block
+					<div class="terminal-block">
+						<div class="terminal-header">
+							<span>$ REQUEST</span>
+							<button class="icon-copy-btn" id="copy-curl-md" title="Copy Command">
+								<span class="copy-symbol">⧉</span>
+							</button>
+						</div>
+						<pre class="terminal-code" id="curl-md-code"></pre>
+					</div>
+
+					// Response Block
+					<div class="preview-block">
+						<div class="preview-header">
+							<span>RESPONSE PREVIEW</span>
+							<button class="text-copy-btn" id="copy-md-result">Copy Output</button>
+						</div>
+						<pre class="preview-code" id="md-result"></pre>
+					</div>
+				</div>
+
+				// JSON API Section
+				<div class="api-card">
+					<div class="api-header">
+						<span class="api-title">JSON API</span>
+						<span class="api-badge">STRUCTURED DATA</span>
+					</div>
+					<p class="api-desc">Standard PocketBase JSON response with pagination and metadata.</p>
+					
+					// Request Block
+					<div class="terminal-block">
+						<div class="terminal-header">
+							<span>$ REQUEST</span>
+							<button class="icon-copy-btn" id="copy-curl-json" title="Copy Command">
+								<span class="copy-symbol">⧉</span>
+							</button>
+						</div>
+						<pre class="terminal-code" id="curl-json-code"></pre>
+					</div>
+
+					// Response Block
+					<div class="preview-block">
+						<div class="preview-header">
+							<span>RESPONSE PREVIEW</span>
+							<button class="text-copy-btn" id="copy-json-result">Copy Output</button>
+						</div>
+						<pre class="preview-code" id="json-result"></pre>
+					</div>
+				</div>
+
+			</div>
+		</div>
+		<div id="side-panel-overlay" class="side-panel-overlay"></div>
+
+		// Data for JS
+		@templ.Raw(fmt.Sprintf(`<script>
+			window.serverParams = {
+				search: %s,
+				filter: %s,
+				sort: %s,
+				perPage: %s,
+				page: %s
+			};
+		</script>`, 
+			jsonString(params.Search),
+			jsonString(params.Filter), 
+			jsonString(params.Sort), 
+			jsonString(params.PerPage), 
+			jsonString(params.Page)))
+
+		@templ.Raw(fmt.Sprintf(`<script>
+			window.searchableFields = %s;
+		</script>`,
+			jsonString(searchableFields(fields))))
+
+		// Scripts
+		<script src={ prefix + "/static/" + assetName("tanstack-table.esm.js") } type="module"></script>
+		<script src={ prefix + "/static/" + assetName("table.js") }></script>
+	</body>
+	</html>
+}
+
+// Landing Page Component
+templ LandingView(collections []string, prefix string) {
+	<!DOCTYPE html>
+	<html lang="en">
+	<head>
+		<meta charset="UTF-8"/>
+		<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+		<title>PocketMD</title>
+		<link rel="stylesheet" href={ prefix + "/static/" + assetName("style.css") }/>
+	</head>
+	<body>
+		<div class="landing-container">
+			<div class="landing-card">
+				<div class="landing-header">
+					<h1>PocketMD</h1>
+					<p>Select a collection to view</p>
+					<div class="input-group landing-search-group" style="margin-top: 1rem; border: 1px solid var(--border); padding: 5px 10px;">
+						<span class="prefix">/</span>
+						<input type="text" id="landing-search" class="bare-input" placeholder="filter collections..." autocomplete="off" />
+					</div>
+				</div>
+				<ul class="collection-list" id="collection-list">
+					for _, c := range collections {
+						<li data-name={ strings.ToLower(c) }>
+							<a href={ templ.SafeURL(prefix + "/" + c) } class="collection-link">
+								<span class="link-icon">&gt;</span>
+								{ c }
+							</a>
+						</li>
+					}
+				</ul>
+				
+				<div class="landing-curl-section" style="margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+					<div class="api-header" style="margin-bottom: 0.5rem;">
+						<span class="api-title" style="font-size: 0.9rem;">API Access</span>
+					</div>
+					
+					<div class="terminal-block" style="margin-bottom: 0.5rem;">
+						<div class="terminal-header">
+							<span>MD: LIST COLLECTIONS</span>
+							<button class="icon-copy-btn" id="copy-landing-curl-md" title="Copy Command">
+								<span class="copy-symbol">⧉</span>
+							</button>
+						</div>
+						<pre class="terminal-code" id="landing-curl-md-code"></pre>
+					</div>
+
+					<div class="terminal-block">
+						<div class="terminal-header">
+							<span>JSON: LIST COLLECTIONS</span>
+							<button class="icon-copy-btn" id="copy-landing-curl-json" title="Copy Command">
+								<span class="copy-symbol">⧉</span>
+							</button>
+						</div>
+						<pre class="terminal-code" id="landing-curl-json-code"></pre>
+					</div>
+				</div>
+			</div>
+			<script>
+				// Generate cURL commands
+				const baseUrl = window.location.origin + window.location.pathname;
+				const cleanUrl = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+				
+				const mdCurl = `curl -H "Accept: text/markdown" "${cleanUrl}"`;
+				const jsonCurl = `curl -H "Accept: application/json" "${cleanUrl}"`;
+				
+				document.getElementById('landing-curl-md-code').textContent = mdCurl;
+				document.getElementById('landing-curl-json-code').textContent = jsonCurl;
+
+				// Copy handlers
+				function copyWithFeedback(btn, text) {
+					if (!text) return;
+					navigator.clipboard.writeText(text).then(() => {
+						const originalHtml = btn.innerHTML;
+						btn.innerHTML = '<span class="copy-symbol" style="color: var(--accent);">✓</span>';
+						setTimeout(() => {
+							btn.innerHTML = originalHtml;
+						}, 1500);
+					}).catch(err => {
+						console.error('Failed to copy:', err);
+					});
+				}
+
+				document.getElementById('copy-landing-curl-md').addEventListener('click', function() {
+					copyWithFeedback(this, mdCurl);
+				});
+
+				document.getElementById('copy-landing-curl-json').addEventListener('click', function() {
+					copyWithFeedback(this, jsonCurl);
+				});
+
+				document.getElementById('landing-search').addEventListener('input', function(e) {
+					const term = e.target.value.toLowerCase();
+					const items = document.querySelectorAll('#collection-list li');
+					items.forEach(item => {
+						const name = item.getAttribute('data-name');
+						if (name.includes(term)) {
+							item.style.display = 'block';
+						} else {
+							item.style.display = 'none';
+						}
+					});
+				});
+
+				// Handle Enter key to navigate to first visible
+				document.getElementById('landing-search').addEventListener('keydown', function(e) {
+					if (e.key === 'Enter') {
+						const visibleItem = document.querySelector('#collection-list li[style="display: block;"]');
+						// If no style set (initial state) or set to block
+						const items = document.querySelectorAll('#collection-list li');
+						let target = null;
+						
+						// Find first visible
+						for (const item of items) {
+							if (item.style.display !== 'none') {
+								target = item;
+								break;
+							}
+						}
+
+						if (target) {
+							const link = target.querySelector('a');
+							if (link) link.click();
+						}
+					}
+				});
+
+				// Auto-focus the landing search
+				document.getElementById('landing-search').focus();
+			</script>
+		</div>
+	</body>
+	</html>
+}

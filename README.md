@@ -1,0 +1,106 @@
+# PocketMD
+
+PocketMD is a dual-mode interface for PocketBase: it serves **pure Markdown for AI agents** and **blazing fast, simple HTML tables for humans**. 
+
+Built with an "Markdown/HTML-First" philosophy, it provides a retro-futuristic TUI (Terminal User Interface) aesthetic. By rendering pure HTML on the server, we achieve **Blazing Fast Performance**, while the content negotiation allows AI agents to request and receive raw Markdown—making it an ideal, token-efficient API for LLMs. All of this comes with an almost **Zero Build Step**.
+
+## Features
+
+- **TUI Aesthetic**: High-contrast, green-on-black terminal look.
+- **Filtering**: Powerful filtering capabilities using PocketBase syntax (e.g., `title ~ 'promo'`, `views > 100`).
+- **Sorting**: Click column headers to sort ascending or descending.
+- **Pagination**: Browse large collections with tailored page sizes.
+- **Side Panel**: Click cURL button or row action buttons to preview markdown/JSON in a slide-out panel.
+- **Keyboard Shortcuts**:
+  - `/`: Focus search/filter
+  - `j` / `k`: Highlight rows (vim-style)
+  - `n` / `p`: Next / Previous page
+
+## Integration
+
+To add PocketMD to your own PocketBase project:
+
+1. **Install the package**:
+   ```bash
+   go get github.com/zhouzhuojie/pocketmd
+   ```
+
+2. **Register the plugin**:
+   In your `main.go` where you initialize PocketBase:
+
+   ```go
+   package main
+
+   import (
+       "log"
+
+       "github.com/pocketbase/pocketbase"
+       "github.com/zhouzhuojie/pocketmd"
+   )
+
+   func main() {
+       app := pocketbase.New()
+
+       pocketmd.Register(app, pocketmd.Options{
+           Prefix:             "/view",
+           EnableLanding:      true,
+           AllowedCollections: []string{"posts", "public_*"}, // Optional: Whitelist collections
+       })
+
+       if err := app.Start(); err != nil {
+           log.Fatal(err)
+       }
+   }
+   ```
+
+## Configuration
+
+The `pocketmd.Options` struct allows you to customize the plugin behavior:
+
+```go
+type Options struct {
+    // Prefix is the URL prefix for the PocketMD routes (default: "/view")
+    Prefix string
+    // EnableLanding enables the landing page that lists all allowed collections
+    EnableLanding bool
+    // AllowedCollections is a whitelist of collection names or patterns (e.g., "public_*")
+    // If empty, all collections are accessible (subject to their own API rules).
+    AllowedCollections []string
+    // SiteTitle is the title displayed in the header and metadata
+    SiteTitle string
+    // SiteDescription is the description used for SEO metadata
+    SiteDescription string
+}
+```
+
+
+## Development
+
+### Prerequisites
+- Install [mise](https://mise.jdx.dev)
+- Go (managed by mise)
+- PocketBase
+
+### Running Locally
+
+1. **Install dependencies**:
+   ```bash
+   mise install
+   ```
+
+2. **Start the server**:
+   ```bash
+   mise run dev
+   ```
+   This command starts the PocketMD server on port 8090 with hot-reload enabled.
+
+3. **Open in Browser**:
+   Navigate to `http://localhost:8090` to see your collections.
+
+### Other Commands
+- **Generate code**: `mise run gen`
+- **Run tests**: `mise run test`
+
+## License
+
+MIT

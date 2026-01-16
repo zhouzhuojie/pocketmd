@@ -1,0 +1,61 @@
+package render
+
+import (
+	"fmt"
+	"strings"
+	"github.com/pocketbase/pocketbase/core"
+)
+
+// FormatValue renders the field value with appropriate formatting
+templ FormatValue(record *core.Record, column string) {
+	if column == "id" {
+		<span class="type-id">{ record.Id }</span>
+	} else if column == "created" {
+		<span class="type-date">{ record.GetDateTime("created").String() }</span>
+	} else if column == "updated" {
+		<span class="type-date">{ record.GetDateTime("updated").String() }</span>
+	} else {
+		@renderField(record, column)
+	}
+}
+
+// FormatValueWithCopy renders the field value with a copy button
+templ FormatValueWithCopy(record *core.Record, column string) {
+	<span class="cell-content" data-value={ fmt.Sprintf("%v", record.Get(column)) }>
+		@renderField(record, column)
+	</span>
+	<button class="cell-copy-btn" data-column={ column } data-value={ fmt.Sprintf("%v", record.Get(column)) } title="Copy">
+		<span class="copy-icon">⧉</span>
+	</button>
+}
+
+templ renderField(record *core.Record, column string) {
+	if val := record.Get(column); val != nil {
+		switch v := val.(type) {
+		case bool:
+			if v {
+				<span class="type-bool-true">TRUE</span>
+			} else {
+				<span class="type-bool-false">FALSE</span>
+			}
+		case string:
+			if strings.HasPrefix(v, "http") {
+				<a href={ templ.SafeURL(v) } target="_blank" class="type-link">link</a>
+			} else if len(v) > 50 {
+				<span title={ v }>{ v[:47] + "..." }</span>
+			} else {
+				{ v }
+			}
+		case float64:
+			if v == float64(int64(v)) {
+				<span class="type-number">{ fmt.Sprintf("%d", int64(v)) }</span>
+			} else {
+				<span class="type-number">{ fmt.Sprintf("%.2f", v) }</span>
+			}
+		default:
+			{ fmt.Sprintf("%v", v) }
+		}
+	} else {
+		<span class="type-nil">-</span>
+	}
+}
