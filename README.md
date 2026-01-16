@@ -1,20 +1,20 @@
 # PocketMD
 
-PocketMD is a dual-mode interface for PocketBase: it serves **pure Markdown for AI agents** and **blazing fast, simple HTML tables for humans**.
+PocketMD is a dual-mode interface for PocketBase designed to serve **pure Markdown for AI agents** and **high-performance HTML tables for human users**.
 
-Built with a "HTML-First" philosophy, it provides a retro-futuristic TUI (Terminal User Interface) aesthetic. By rendering pure HTML on the server, we achieve **Blazing Fast Performance** without the overhead of heavy SPAs.
+Adopting an "HTML-First" architecture, it delivers a TUI-inspired aesthetic with server-side rendering, ensuring minimal latency and resource usage by eliminating client-side hydration overhead.
 
-### Why PocketMD?
+### Key Features
 
-- **🔌 Simple Integration**: Plugs directly into your existing PocketBase app as a single-file Go plugin.
-- **🛡️ Native Auth Support**: Respects PocketBase's collection rules and record-level permissions out of the box.
-- **🤖 LLM Optimized**: Content negotiation allows AI agents to request raw Markdown—making it a token-efficient, ready-to-use API for LLMs.
-- **📦 OSS & Self-Hosting Friendly**: Designed for tech-savvy users who want a lightweight, transparent view into their data without a complex dashboard.
-- **✨ Zero Build Step**: No NPM, no Webpack, no complexity. Just Go.
+- **Seamless Integration**: Functions as a single-file Go plugin within existing PocketBase applications.
+- **Native Authentication**: Integrates directly with PocketBase's RBAC system, respecting collection rules and record-level permissions.
+- **LLM Optimization**: Implements content negotiation to serve raw Markdown, providing a token-efficient API interface for AI agents.
+- **Self-Hostable**: Engineered for lightweight deployment, offering transparent data visualization without the complexity of heavy administrative dashboards.
+- **Zero Build Dependencies**: Purely Go-based implementation requiring no Node.js runtime, build pipelines, or complex asset bundling.
 
-![Landing Page](docs/screenshots/landing.png)
-![Table View](docs/screenshots/table.png)
-![API Access](docs/screenshots/landing_api.png)
+<img src="docs/screenshots/landing.png" width="70%" />
+<img src="docs/screenshots/table.png" width="70%" />
+<img src="docs/screenshots/side_panel.png" width="70%" />
 
 ## Features
 
@@ -24,7 +24,6 @@ Built with a "HTML-First" philosophy, it provides a retro-futuristic TUI (Termin
 - **Pagination**: Browse large collections with tailored page sizes.
 - **Side Panel**: Click cURL button or row action buttons to preview markdown/JSON in a slide-out panel.
   
-  ![Side Panel](docs/screenshots/side_panel.png)
 
 - **Keyboard Shortcuts**:
   - `/`: Focus search/filter
