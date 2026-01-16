@@ -9,6 +9,7 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/plugins/migratecmd"
 	"github.com/pocketbase/pocketbase/tools/types"
+	"github.com/pocketbase/dbx"
 
 	"github.com/zhouzhuojie/pocketmd"
 )
@@ -67,6 +68,38 @@ func seedData(app *pocketbase.PocketBase) error {
 		}
 	}
 
+	// 4. Seed superuser for local testing uses
+	if err := seedSuperuser(app); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func seedSuperuser(app *pocketbase.PocketBase) error {
+	// Check if superuser already exists
+	total, err := app.CountRecords("_superusers", dbx.NewExp("email = {:email}", dbx.Params{"email": "test@example.com"}))
+	if err != nil {
+		return err
+	}
+	if total > 0 {
+		return nil // Already exists
+	}
+
+	collection, err := app.FindCollectionByNameOrId("_superusers")
+	if err != nil {
+		return err
+	}
+
+	record := core.NewRecord(collection)
+	record.Set("email", "test@example.com")
+	record.Set("password", "please-change-me")
+
+	if err := app.Save(record); err != nil {
+		return fmt.Errorf("failed to create superuser: %w", err)
+	}
+
+	fmt.Println("Created superuser: test@example.com / please-change-me")
 	return nil
 }
 
@@ -88,7 +121,6 @@ func seedPosts(app *pocketbase.PocketBase) error {
 		if err := app.Save(collection); err != nil {
 			return fmt.Errorf("create posts: %w", err)
 		}
-		fmt.Println("Created 'posts' collection")
 	}
 
 	// Check count
@@ -135,7 +167,6 @@ func seedProducts(app *pocketbase.PocketBase) error {
 		if err := app.Save(collection); err != nil {
 			return fmt.Errorf("create products: %w", err)
 		}
-		fmt.Printf("Created '%s' collection\n", name)
 	}
 
 	records, _ := app.FindRecordsByFilter(name, "", "", 1, 0)
@@ -172,7 +203,6 @@ func seedGeneric(app *pocketbase.PocketBase, name string) error {
 		if err := app.Save(collection); err != nil {
 			return fmt.Errorf("create %s: %w", name, err)
 		}
-		fmt.Printf("Created '%s' collection\n", name)
 	}
 
 	records, _ := app.FindRecordsByFilter(name, "", "", 1, 0)

@@ -5,18 +5,23 @@
   /* -- Palette: Core Colors -- */
   --color-primary: #55ff55;
   --color-primary-muted: #66dd66;
-  --color-primary-dim: #002200;       /* Used for hover backgrounds */
-  --color-primary-dark: #003300;      /* Used for active backgrounds */
-  --color-primary-bright: #00ff00;    /* Used for pulse effects */
+  --color-primary-dim: #002200;
+  /* Used for hover backgrounds */
+  --color-primary-dark: #003300;
+  /* Used for active backgrounds */
+  --color-primary-bright: #00ff00;
+  /* Used for pulse effects */
 
-  --color-secondary: #00aa00;         /* Used for placeholders */
+  --color-secondary: #00aa00;
+  /* Used for placeholders */
 
   --color-error: #ff5555;
   --color-error-bg: #220000;
 
   --color-warning: #ffff00;
 
-  --color-info: #44ffff;              /* Cyan */
+  --color-info: #44ffff;
+  /* Cyan */
   --color-info-dim: #004444;
 
   /* -- Palette: Data Types -- */
@@ -30,9 +35,12 @@
   /* -- Palette: Surface & Backgrounds -- */
   --bg-body: #000000;
   --bg-panel: #0a0a0a;
-  --bg-surface: #051105;              /* Terminal blocks */
-  --bg-surface-alt: #0a220a;          /* Terminal headers */
-  --bg-highlight: #005500;            /* Search highlight */
+  --bg-surface: #051105;
+  /* Terminal blocks */
+  --bg-surface-alt: #0a220a;
+  /* Terminal headers */
+  --bg-highlight: #005500;
+  /* Search highlight */
   --bg-overlay: rgba(0, 0, 0, 0.6);
 
   /* -- Palette: Text -- */
@@ -45,9 +53,12 @@
   /* -- Palette: Borders -- */
   --border-main: #44dd44;
   --border-active: #55ff55;
-  --border-subtle: #004400;           /* Table row separators */
-  --border-dim: #113311;              /* Subtle dividers */
-  --border-dark: #111111;             /* Mobile borders */
+  --border-subtle: #004400;
+  /* Table row separators */
+  --border-dim: #113311;
+  /* Subtle dividers */
+  --border-dark: #111111;
+  /* Mobile borders */
 
   /* -- Typography -- */
   --font-mono: 'Courier New', Courier, monospace;
@@ -60,11 +71,16 @@
   /* -- Spacing System -- */
   --space-2xs: 2px;
   --space-xs: 4px;
-  --space-sm: 8px;    /* 0.5rem */
-  --space-md: 12px;   /* 0.75rem */
-  --space-lg: 16px;   /* 1rem */
-  --space-xl: 24px;   /* 1.5rem */
-  --space-2xl: 32px;  /* 2rem */
+  --space-sm: 8px;
+  /* 0.5rem */
+  --space-md: 12px;
+  /* 0.75rem */
+  --space-lg: 16px;
+  /* 1rem */
+  --space-xl: 24px;
+  /* 1.5rem */
+  --space-2xl: 32px;
+  /* 2rem */
 
   /* -- Components -- */
   --control-height: 36px;
@@ -79,7 +95,7 @@
   --shadow-tooltip: 0 2px 4px rgba(0, 0, 0, 0.5);
   --shadow-glow: 0 0 5px rgba(0, 255, 0, 0.5);
   --shadow-table: 0 0 10px rgba(0, 0, 0, 0.5);
-  
+
   /* -- Animations -- */
   --anim-flash-bg: rgba(0, 255, 0, 0.3);
   --anim-cell-flash-bg: rgba(0, 255, 0, 0.5);
@@ -170,7 +186,8 @@ body {
   align-items: center;
   background: var(--bg-body);
   border: 1px solid var(--border-main);
-  padding: 0 var(--space-md); /* 12px close to 10px */
+  padding: 0 var(--space-md);
+  /* 12px close to 10px */
   height: var(--control-height);
   gap: var(--space-md);
   box-shadow: var(--shadow-sm);
@@ -198,7 +215,8 @@ body {
 .prefix {
   color: var(--text-muted);
   font-weight: bold;
-  margin-right: 6px; /* Custom tweak */
+  margin-right: 6px;
+  /* Custom tweak */
 }
 
 .bare-input {
@@ -315,10 +333,13 @@ body {
 }
 
 @keyframes pulse {
-  0%, 100% {
+
+  0%,
+  100% {
     opacity: 1;
     box-shadow: 0 0 4px var(--color-primary-bright);
   }
+
   50% {
     opacity: 0.6;
     box-shadow: 0 0 8px var(--color-primary-bright);
@@ -344,6 +365,7 @@ tr.row-deleted {
   0% {
     background: var(--anim-flash-bg);
   }
+
   100% {
     background: transparent;
   }
@@ -353,6 +375,7 @@ tr.row-deleted {
   0% {
     background: var(--anim-delete-bg);
   }
+
   100% {
     background: transparent;
   }
@@ -366,6 +389,7 @@ td.cell-updated {
   0% {
     background: var(--anim-cell-flash-bg);
   }
+
   100% {
     background: transparent;
   }
@@ -376,11 +400,13 @@ td.cell-updated {
   background: var(--bg-body);
   color: var(--text-muted);
   border: 1px solid var(--border-main);
-  padding: 0 var(--space-md); /* ~10px */
+  padding: 0 var(--space-md);
+  /* ~10px */
   height: var(--control-height);
   line-height: var(--control-height);
   font-family: var(--font-mono);
-  font-size: 13px; /* Custom */
+  font-size: 13px;
+  /* Custom */
   cursor: pointer;
   text-transform: uppercase;
   font-weight: bold;
@@ -510,7 +536,8 @@ td.cell-updated {
 /* Pagination */
 .pagination-container {
   display: flex;
-  gap: 0.75rem; /* Keeping as rem or use space-md? 0.75rem = 12px = space-md */
+  gap: 0.75rem;
+  /* Keeping as rem or use space-md? 0.75rem = 12px = space-md */
   gap: var(--space-md);
   align-items: center;
 }
@@ -867,7 +894,8 @@ td {
   }
 
   tr {
-    border: 1px solid var(--border-dim); /* Subtler border */
+    border: 1px solid var(--border-dim);
+    /* Subtler border */
     margin-bottom: var(--space-lg);
     background: var(--bg-panel);
     padding: 0;
@@ -877,21 +905,25 @@ td {
 
   td {
     border: none;
-    border-bottom: 1px dashed var(--border-dim); /* Very subtle separator */
+    border-bottom: 1px dashed var(--border-dim);
+    /* Very subtle separator */
     position: relative;
     padding-left: 35% !important;
     padding-top: var(--space-sm);
     padding-bottom: var(--space-sm);
-    padding-right: 4px !important; /* Minimal right padding */
+    padding-right: 4px !important;
+    /* Minimal right padding */
     text-align: left;
     white-space: normal;
     min-height: 24px;
     font-size: var(--font-size-base);
     display: flex;
-    align-items: center; /* Center vertically */
-    justify-content: space-between; /* Push content and button apart */
+    align-items: center;
+    /* Center vertically */
+    justify-content: space-between;
+    /* Push content and button apart */
   }
-  
+
   td:last-child {
     border-bottom: none;
   }
@@ -913,18 +945,22 @@ td {
   }
 
   td .cell-content {
-      flex: 1;
-      width: auto; /* Let flex handle width */
-      padding-right: var(--space-sm); /* Gap before button */
+    flex: 1;
+    width: auto;
+    /* Let flex handle width */
+    padding-right: var(--space-sm);
+    /* Gap before button */
   }
 
   /* ID cell special handling for mobile - Header style */
   td.id-cell {
     display: flex;
     align-items: center;
-    justify-content: flex-start; /* Align start */
+    justify-content: flex-start;
+    /* Align start */
     padding: var(--space-sm) var(--space-md) !important;
-    padding-right: 4px !important; /* Match other cells padding-right */
+    padding-right: 4px !important;
+    /* Match other cells padding-right */
     background: var(--bg-surface-alt);
     border-bottom: 1px solid var(--border-dim);
     width: auto !important;
@@ -937,7 +973,8 @@ td {
     content: "ID";
     width: auto;
     margin-right: var(--space-md);
-    color: var(--text-muted); /* Visible color */
+    color: var(--text-muted);
+    /* Visible color */
     font-weight: bold;
     font-size: var(--font-size-xs);
   }
@@ -955,12 +992,12 @@ td {
     text-align: left;
     padding-right: var(--space-sm);
   }
-  
+
   td.id-cell .inline-copy-btn {
-      margin-left: 0;
-      opacity: 0.5;
-      padding: 2px 4px;
-      margin-right: 0;
+    margin-left: 0;
+    opacity: 0.5;
+    padding: 2px 4px;
+    margin-right: 0;
   }
 
   /* Increase base font size for mobile - Reduced to 14px for density */
@@ -1197,13 +1234,15 @@ td {
   border: none;
 }
 
-.text-copy-btn.copied, .icon-copy-btn.copied {
+.text-copy-btn.copied,
+.icon-copy-btn.copied {
   color: var(--color-primary);
   background: var(--color-primary-dark);
 }
 
-.copy-symbol, .copy-icon {
-    font-size: 14px;
+.copy-symbol,
+.copy-icon {
+  font-size: 14px;
 }
 
 /* Inline Copy Button in ID column */
@@ -1233,7 +1272,7 @@ td {
 }
 
 .copy-icon {
-    font-size: 14px;
+  font-size: 14px;
 }
 
 /* ID Column with Inline Copy Button */
@@ -1321,9 +1360,9 @@ td:hover .cell-copy-btn {
     opacity: 0.5;
     flex-shrink: 0;
   }
-  
+
   td:hover .cell-copy-btn {
-      opacity: 1;
+    opacity: 1;
   }
 
   /* Hide inline copy button in mobile card view, show at card end */
@@ -1331,14 +1370,14 @@ td:hover .cell-copy-btn {
     opacity: 1;
     color: var(--text-muted);
   }
-  
+
   .inline-copy-btn:hover {
-      background: transparent;
-      color: var(--text-white);
+    background: transparent;
+    color: var(--text-white);
   }
-  
+
   /* FORCE OVERRIDE: Global styles defined later in the file were breaking mobile layout */
   td {
-      padding-right: 4px !important;
+    padding-right: var(--space-xs) !important;
   }
 }
