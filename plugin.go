@@ -9,7 +9,7 @@ import (
 
 // Options configures the pocketmd plugin.
 type Options struct {
-	Prefix             string             // Route prefix, default "/view"
+	Prefix             string             // Route prefix, default "/pocketmd"
 	Theme              string             // Custom CSS to inject (optional)
 	EnableLanding      bool               // Show landing page at prefix root
 	Collections        []CollectionConfig // Per-collection settings (optional, nil = all collections)
@@ -50,7 +50,7 @@ func isCollectionAllowed(name string, patterns []string) bool {
 // Register adds pocketmd routes to a PocketBase app.
 func Register(app *pocketbase.PocketBase, opts Options) {
 	if opts.Prefix == "" {
-		opts.Prefix = "/view"
+		opts.Prefix = "/pocketmd"
 	}
 
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {

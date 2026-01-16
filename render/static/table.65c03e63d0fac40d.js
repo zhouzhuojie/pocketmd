@@ -801,7 +801,7 @@
       const data = JSON.parse(e.data);
       const clientId = data.clientId;
 
-      const collectionMatch = window.location.pathname.match(/\/view\/([^\/]+)/);
+      const collectionMatch = window.location.pathname.match(/\/pocketmd\/([^\/]+)/);
       if (collectionMatch) {
         currentCollection = collectionMatch[1];
         await subscribeToCollection(currentCollection, clientId);

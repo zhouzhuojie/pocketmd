@@ -12,7 +12,7 @@ func main() {
 
 	// Register pocketmd with landing page and collection config
 	pocketmd.Register(app, pocketmd.Options{
-		Prefix:        "/view",
+		Prefix:        "/pocketmd",
 		EnableLanding: true,
 		Collections: []pocketmd.CollectionConfig{
 			{
