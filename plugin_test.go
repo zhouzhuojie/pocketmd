@@ -147,7 +147,7 @@ func TestGetColumnsForCollection(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			opts := Options{Collections: tt.configs}
 			got := getColumnsForCollection(tt.collection, opts)
-			
+
 			if len(got) != len(tt.wantCols) {
 				t.Errorf("getColumnsForCollection() length = %v, want %v", len(got), len(tt.wantCols))
 				return
@@ -160,19 +160,11 @@ func TestGetColumnsForCollection(t *testing.T) {
 		})
 	}
 }
-
-// Helper to update collection name for tests
-func setCollectionName(c *core.Collection, name string) *core.Collection {
-	// core.Collection struct fields are public
-	c.Name = name
-	return c
-}
-
 func TestGetColumnsForCollectionWildcard(t *testing.T) {
 	// Specific test for the new wildcard column behavior with different collection names
 	col1 := core.NewBaseCollection("public_posts")
 	col1.Fields.Add(&core.TextField{Name: "title"})
-	
+
 	col2 := core.NewBaseCollection("public_users")
 	col2.Fields.Add(&core.TextField{Name: "name"})
 

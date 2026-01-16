@@ -1,8 +1,12 @@
 [tools]
-go = "1.25"
+go = "1.25.6"
+golangci-lint = "2.8.0"
+air = "1.61.7"
+"go:github.com/a-h/templ/cmd/templ" = "v0.3.977"
 
 [tasks]
 default = { alias = "dev", description = "Default task: run dev" }
-codegen = { run = ["go tool templ generate", "go generate ./..."], description = "Generate templ and other code" }
-test = { run = ["go test ./... -v"], depends = ["codegen"], description = "Run tests" }
-dev = { run = ["go tool air"], depends = ["codegen"], description = "Run dev server with hot reload" }
+lint = { run = "golangci-lint run --fix", description = "Run linters with autofix" }
+codegen = { run = ["templ generate", "go generate ./..."], description = "Generate templ and other code" }
+test = { run = ["go test ./... -v"], depends = ["codegen", "lint"], description = "Run tests" }
+dev = { run = ["air"], depends = ["codegen", "lint"], description = "Run dev server with hot reload" }

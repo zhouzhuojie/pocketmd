@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"log"
 	"math/rand"
-	"time"
 
 	"github.com/pocketbase/pocketbase"
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/plugins/migratecmd"
 	"github.com/pocketbase/pocketbase/tools/types"
+
 	"github.com/zhouzhuojie/pocketmd"
 )
 
@@ -48,7 +48,6 @@ func main() {
 }
 
 func seedData(app *pocketbase.PocketBase) error {
-	rand.Seed(time.Now().UnixNano())
 
 	// 1. Seed main 'posts' collection
 	if err := seedPosts(app); err != nil {

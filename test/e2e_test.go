@@ -6,6 +6,7 @@ import (
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/pocketbase/pocketbase/core"
+
 	"github.com/zhouzhuojie/pocketmd/render"
 )
 
@@ -457,7 +458,7 @@ func TestHTMLWithLongText(t *testing.T) {
 		core.NewRecord(collection),
 	}
 	longText := ""
-	for i := 0; i < 500; i++ {
+	for range 500 {
 		longText += "abcdefghij"
 	}
 	records[0].Set("content", longText)

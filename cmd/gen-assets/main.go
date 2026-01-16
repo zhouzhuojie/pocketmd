@@ -60,8 +60,8 @@ func main() {
 		}
 		name := entry.Name()
 		if isHashedFilename(name) {
-			// Remove old hashed file
-			os.Remove(filepath.Join(staticDir, name))
+			// Remove old hashed file (best effort, ignore errors)
+			_ = os.Remove(filepath.Join(staticDir, name))
 		} else {
 			originalFiles = append(originalFiles, name)
 		}
@@ -74,7 +74,8 @@ func main() {
 		base := strings.TrimSuffix(filename, ext)
 
 		// Read original file content
-		content, err := os.ReadFile(filepath.Join(staticDir, filename))
+		var content []byte
+		content, err = os.ReadFile(filepath.Join(staticDir, filename))
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error reading %s: %v\n", filename, err)
 			continue
@@ -89,7 +90,10 @@ func main() {
 		hashedPath := filepath.Join(staticDir, hashedName)
 
 		// Copy to hashed version
-		os.WriteFile(hashedPath, content, 0644)
+		if writeErr := os.WriteFile(hashedPath, content, 0644); writeErr != nil {
+			fmt.Fprintf(os.Stderr, "Error writing %s: %v\n", hashedPath, writeErr)
+			os.Exit(1)
+		}
 
 		assets[filename] = hashedName
 	}
