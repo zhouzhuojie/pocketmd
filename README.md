@@ -4,6 +4,10 @@ PocketMD is a dual-mode interface for PocketBase: it serves **pure Markdown for 
 
 Built with an "Markdown/HTML-First" philosophy, it provides a retro-futuristic TUI (Terminal User Interface) aesthetic. By rendering pure HTML on the server, we achieve **Blazing Fast Performance**, while the content negotiation allows AI agents to request and receive raw Markdown—making it an ideal, token-efficient API for LLMs. All of this comes with an almost **Zero Build Step**.
 
+![Landing Page](docs/screenshots/landing.png)
+![Table View](docs/screenshots/table.png)
+![API Access](docs/screenshots/landing_api.png)
+
 ## Features
 
 - **TUI Aesthetic**: High-contrast, green-on-black terminal look.
@@ -11,6 +15,9 @@ Built with an "Markdown/HTML-First" philosophy, it provides a retro-futuristic T
 - **Sorting**: Click column headers to sort ascending or descending.
 - **Pagination**: Browse large collections with tailored page sizes.
 - **Side Panel**: Click cURL button or row action buttons to preview markdown/JSON in a slide-out panel.
+  
+  ![Side Panel](docs/screenshots/side_panel.png)
+
 - **Keyboard Shortcuts**:
   - `/`: Focus search/filter
   - `j` / `k`: Highlight rows (vim-style)
@@ -103,4 +110,4 @@ type Options struct {
 
 ## License
 
-MIT
+Apache 2.0
