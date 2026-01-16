@@ -14,14 +14,12 @@ func registerRoutes(e *core.ServeEvent, app *pocketbase.PocketBase, opts Options
 	prefix := strings.TrimSuffix(opts.Prefix, "/")
 
 	// Landing page
-	if opts.EnableLanding {
-		e.Router.GET(prefix, func(re *core.RequestEvent) error {
-			return serveLanding(re, app, opts)
-		})
-		e.Router.GET(prefix+"/", func(re *core.RequestEvent) error {
-			return serveLanding(re, app, opts)
-		})
-	}
+	e.Router.GET(prefix, func(re *core.RequestEvent) error {
+		return serveLanding(re, app, opts)
+	})
+	e.Router.GET(prefix+"/", func(re *core.RequestEvent) error {
+		return serveLanding(re, app, opts)
+	})
 
 	// Static assets
 	e.Router.GET(prefix+"/static/{file}", func(re *core.RequestEvent) error {
@@ -68,7 +66,7 @@ func serveLanding(re *core.RequestEvent, app *pocketbase.PocketBase, opts Option
 			continue
 		}
 		// Check whitelist
-		if !isCollectionAllowed(c.Name, opts.AllowedCollections) {
+		if !isCollectionAllowed(c.Name, opts.Collections) {
 			continue
 		}
 		names = append(names, c.Name)
@@ -109,7 +107,7 @@ func serveCollection(re *core.RequestEvent, app *pocketbase.PocketBase, opts Opt
 	}
 
 	// Check collection whitelist
-	if !isCollectionAllowed(collection.Name, opts.AllowedCollections) {
+	if !isCollectionAllowed(collection.Name, opts.Collections) {
 		return re.ForbiddenError("Collection not allowed", nil)
 	}
 
@@ -210,8 +208,16 @@ func serveCollection(re *core.RequestEvent, app *pocketbase.PocketBase, opts Opt
 func getColumnsForCollection(collection *core.Collection, opts Options) []string {
 	// Check if specific columns are configured
 	for _, cc := range opts.Collections {
+		// Exact match
 		if cc.Name == collection.Name && len(cc.Columns) > 0 {
 			return cc.Columns
+		}
+		// Pattern match
+		if strings.HasSuffix(cc.Name, "*") {
+			prefix := strings.TrimSuffix(cc.Name, "*")
+			if strings.HasPrefix(collection.Name, prefix) && len(cc.Columns) > 0 {
+				return cc.Columns
+			}
 		}
 	}
 
@@ -231,20 +237,10 @@ func getColumnsForCollection(collection *core.Collection, opts Options) []string
 }
 
 func getCollectionTitle(collection *core.Collection, opts Options) string {
-	for _, cc := range opts.Collections {
-		if cc.Name == collection.Name && cc.Title != "" {
-			return cc.Title
-		}
-	}
 	return collection.Name
 }
 
 func getCollectionDescription(collection *core.Collection, opts Options) string {
-	for _, cc := range opts.Collections {
-		if cc.Name == collection.Name && cc.Description != "" {
-			return cc.Description
-		}
-	}
 	if opts.SiteDescription != "" {
 		return opts.SiteDescription
 	}
@@ -261,7 +257,7 @@ func serveSingleRecord(re *core.RequestEvent, app *pocketbase.PocketBase, opts O
 	}
 
 	// Check collection whitelist
-	if !isCollectionAllowed(collection.Name, opts.AllowedCollections) {
+	if !isCollectionAllowed(collection.Name, opts.Collections) {
 		return re.ForbiddenError("Collection not allowed", nil)
 	}
 

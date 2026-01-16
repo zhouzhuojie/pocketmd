@@ -29,8 +29,11 @@ func main() {
 
     // Mounts at /pocketmd with native auth & RBAC support
     pocketmd.Register(app, pocketmd.Options{
-        Prefix:             "/pocketmd",
-        AllowedCollections: []string{"posts", "public_*"}, // Whitelist required
+        Prefix: "/pocketmd",
+        Collections: []pocketmd.CollectionConfig{
+            {Name: "posts"},
+            {Name: "public_*"}, // Pattern matching supported
+        },
     })
 
     app.Start()

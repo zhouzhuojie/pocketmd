@@ -12,7 +12,9 @@ func main() {
 
 	// Register pocketmd with basic options
 	pocketmd.Register(app, pocketmd.Options{
-		AllowedCollections: []string{"*"}, // Use "*" to allow all collections (not recommended for production)
+		Collections: []pocketmd.CollectionConfig{
+			{Name: "*"}, // Use "*" to allow all collections (not recommended for production)
+		},
 	})
 
 	if err := app.Start(); err != nil {

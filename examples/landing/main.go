@@ -12,14 +12,13 @@ func main() {
 
 	// Register pocketmd with landing page and collection config
 	pocketmd.Register(app, pocketmd.Options{
-		Prefix:             "/pocketmd",
-		EnableLanding:      true,
-		AllowedCollections: []string{"users", "posts_*"}, // Whitelist collections (supports wildcards)
+		Prefix: "/pocketmd",
 		Collections: []pocketmd.CollectionConfig{
 			{
 				Name:    "users",
 				Columns: []string{"id", "email", "name", "created"},
 			},
+			{Name: "posts_*"},
 		},
 	})
 

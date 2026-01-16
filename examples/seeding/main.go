@@ -17,9 +17,12 @@ func main() {
 	app := pocketbase.New()
 
 	pocketmd.Register(app, pocketmd.Options{
-		Prefix:             "/pocketmd",
-		EnableLanding:      true,
-		AllowedCollections: []string{"posts", "products", "extra_data_*"},
+		Prefix: "/pocketmd",
+		Collections: []pocketmd.CollectionConfig{
+			{Name: "posts"},
+			{Name: "products"},
+			{Name: "extra_data_*"},
+		},
 	})
 
 	// Register migrate command
