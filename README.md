@@ -114,7 +114,7 @@ type Options struct {
    Navigate to `http://localhost:8090/pocketmd` to see your collections.
 
 ### Other Commands
-- **Generate code**: `mise run gen`
+- **Generate code**: `mise run codegen`
 - **Run tests**: `mise run test`
 
 ## License

@@ -33,7 +33,7 @@ pocketmd/
 1.  **Modify** static assets in `render/static/`, Go templates in `render/`, or templ files.
 2.  **Generate** assets:
     ```bash
-    mise run gen
+    mise run codegen
     ```
     This runs `templ generate` followed by `go generate ./...` to update static assets.
 3.  **Verify**:
