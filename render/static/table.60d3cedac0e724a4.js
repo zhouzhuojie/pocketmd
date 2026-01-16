@@ -804,7 +804,6 @@
       if (window.serverParams && window.serverParams.collection) {
         currentCollection = window.serverParams.collection;
         await subscribeToCollection(currentCollection, clientId);
-      }
 
         eventSource.addEventListener(currentCollection + '/*', async function(e) {
           try {
