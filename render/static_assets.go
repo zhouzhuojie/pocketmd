@@ -4,7 +4,7 @@ package render
 
 // Static asset filenames with content hashes for cache busting.
 const (
-	StyleHash    = "style.24833ad6eb80fa2a.css"
+	StyleHash    = "style.3748d584f25c9f5e.css"
 	TableJSHash  = "table.60d3cedac0e724a4.js"
 	TanstackHash = "tanstack-table.esm.611d637e1af96e21.js"
 )
