@@ -17,7 +17,7 @@ func main() {
 	app := pocketbase.New()
 
 	pocketmd.Register(app, pocketmd.Options{
-		Prefix:        "/view",
+		Prefix:        "/pocketmd",
 		EnableLanding: true,
 	})
 

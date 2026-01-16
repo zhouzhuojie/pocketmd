@@ -31,7 +31,7 @@ func TestMarkdownFormat(t *testing.T) {
 }
 
 func TestHTMLContainsTable(t *testing.T) {
-	html := render.TablePage("test", nil, []string{"id", "name"}, "/view", "", render.ServerParams{}, nil, render.SEOData{})
+	html := render.TablePage("test", nil, []string{"id", "name"}, "/pocketmd", "", render.ServerParams{}, nil, render.SEOData{})
 	doc := parseHTML(t, html)
 
 	if doc.Find("table#data").Length() == 0 {
@@ -50,7 +50,7 @@ func TestHTMLContainsTable(t *testing.T) {
 }
 
 func TestHTMLTuiStyling(t *testing.T) {
-	html := render.TablePage("posts", nil, []string{"id", "title"}, "/view", "", render.ServerParams{}, nil, render.SEOData{})
+	html := render.TablePage("posts", nil, []string{"id", "title"}, "/pocketmd", "", render.ServerParams{}, nil, render.SEOData{})
 	doc := parseHTML(t, html)
 
 	// Check for container
@@ -87,7 +87,7 @@ func TestHTMLFilterTooltip(t *testing.T) {
 		&core.NumberField{Name: "views"},
 	)
 
-	html := render.TablePage("posts", nil, []string{"id", "title", "views"}, "/view", "", render.ServerParams{}, collection.Fields, render.SEOData{})
+	html := render.TablePage("posts", nil, []string{"id", "title", "views"}, "/pocketmd", "", render.ServerParams{}, collection.Fields, render.SEOData{})
 	doc := parseHTML(t, html)
 
 	// Check for dropdown header
@@ -123,7 +123,7 @@ func TestHTMLFilterTooltipWithFields(t *testing.T) {
 		&core.SelectField{Name: "status", Values: []string{"active", "pending", "archived"}},
 	)
 
-	html := render.TablePage("posts", nil, []string{"id", "title", "views", "status"}, "/view", "", render.ServerParams{}, collection.Fields, render.SEOData{})
+	html := render.TablePage("posts", nil, []string{"id", "title", "views", "status"}, "/pocketmd", "", render.ServerParams{}, collection.Fields, render.SEOData{})
 	doc := parseHTML(t, html)
 
 	// Helper to find button with specific data-filter
@@ -177,7 +177,7 @@ func TestHTMLFilterTooltipWithFields(t *testing.T) {
 }
 
 func TestHTMLFilterSection(t *testing.T) {
-	html := render.TablePage("posts", nil, []string{"id", "title"}, "/view", "", render.ServerParams{}, nil, render.SEOData{})
+	html := render.TablePage("posts", nil, []string{"id", "title"}, "/pocketmd", "", render.ServerParams{}, nil, render.SEOData{})
 	doc := parseHTML(t, html)
 
 	// Check for filter group
@@ -193,7 +193,7 @@ func TestHTMLFilterSection(t *testing.T) {
 
 func TestLandingPage(t *testing.T) {
 	collections := []string{"users", "posts"}
-	html := render.LandingPage(collections, "/view")
+	html := render.LandingPage(collections, "/pocketmd")
 	doc := parseHTML(t, html)
 
 	if !strings.Contains(doc.Find("h1").Text(), "PocketMD") {
@@ -201,23 +201,23 @@ func TestLandingPage(t *testing.T) {
 	}
 
 	// Check links
-	userLink := doc.Find("a[href='/view/users']")
+	userLink := doc.Find("a[href='/pocketmd/users']")
 	if userLink.Length() == 0 {
-		t.Error("Expected link to /view/users")
+		t.Error("Expected link to /pocketmd/users")
 	}
 	if !strings.Contains(userLink.Text(), "users") {
 		t.Error("Expected user link to contain text 'users'")
 	}
 
-	postLink := doc.Find("a[href='/view/posts']")
+	postLink := doc.Find("a[href='/pocketmd/posts']")
 	if postLink.Length() == 0 {
-		t.Error("Expected link to /view/posts")
+		t.Error("Expected link to /pocketmd/posts")
 	}
 }
 
 func TestLandingPageMarkdown(t *testing.T) {
 	collections := []string{"users", "posts"}
-	prefix := "/view"
+	prefix := "/pocketmd"
 	md := render.LandingMarkdown(collections, prefix)
 
 	// Check header
@@ -226,10 +226,10 @@ func TestLandingPageMarkdown(t *testing.T) {
 	}
 
 	// Check collections list
-	if !strings.Contains(md, "- [users](/view/users)") {
+	if !strings.Contains(md, "- [users](/pocketmd/users)") {
 		t.Error("Expected markdown link for users")
 	}
-	if !strings.Contains(md, "- [posts](/view/posts)") {
+	if !strings.Contains(md, "- [posts](/pocketmd/posts)") {
 		t.Error("Expected markdown link for posts")
 	}
 
@@ -313,7 +313,7 @@ func TestHashedAssets(t *testing.T) {
 }
 
 func TestHTMLWithHashedAssets(t *testing.T) {
-	html := render.TablePage("posts", nil, []string{"id", "title"}, "/view", "", render.ServerParams{}, nil, render.SEOData{})
+	html := render.TablePage("posts", nil, []string{"id", "title"}, "/pocketmd", "", render.ServerParams{}, nil, render.SEOData{})
 	doc := parseHTML(t, html)
 
 	// Verify that hashed asset URLs are used in link/script tags
@@ -349,7 +349,7 @@ func TestHTMLWithRecords(t *testing.T) {
 	records[1].Set("views", 200)
 
 	columns := []string{"id", "title", "author", "views"}
-	html := render.TablePage("posts", records, columns, "/view", "", render.ServerParams{}, collection.Fields, render.SEOData{})
+	html := render.TablePage("posts", records, columns, "/pocketmd", "", render.ServerParams{}, collection.Fields, render.SEOData{})
 	doc := parseHTML(t, html)
 
 	// Check row count (2 records)
@@ -372,7 +372,7 @@ func TestHTMLWithFilter(t *testing.T) {
 		PerPage: 50,
 		Page:    1,
 	}
-	html := render.TablePage("posts", nil, []string{"id", "title", "views"}, "/view", "", params, nil, render.SEOData{})
+	html := render.TablePage("posts", nil, []string{"id", "title", "views"}, "/pocketmd", "", params, nil, render.SEOData{})
 	doc := parseHTML(t, html)
 
 	// Check that filter input has value
@@ -384,7 +384,7 @@ func TestHTMLWithFilter(t *testing.T) {
 
 func TestHTMLWithEmptyRecords(t *testing.T) {
 	columns := []string{"id", "title", "views"}
-	html := render.TablePage("posts", nil, columns, "/view", "", render.ServerParams{}, nil, render.SEOData{})
+	html := render.TablePage("posts", nil, columns, "/pocketmd", "", render.ServerParams{}, nil, render.SEOData{})
 	doc := parseHTML(t, html)
 
 	if doc.Find("table#data").Length() == 0 {
@@ -412,7 +412,7 @@ func TestHTMLWithSpecialCharacters(t *testing.T) {
 	records[0].Set("title", "Test <script>alert('xss')</script>")
 
 	columns := []string{"id", "title"}
-	html := render.TablePage("posts", records, columns, "/view", "", render.ServerParams{}, collection.Fields, render.SEOData{})
+	html := render.TablePage("posts", records, columns, "/pocketmd", "", render.ServerParams{}, collection.Fields, render.SEOData{})
 	doc := parseHTML(t, html)
 
 	// GoQuery .Text() returns the text content, stripped of tags.
@@ -441,7 +441,7 @@ func TestHTMLWithQuotes(t *testing.T) {
 	records[0].Set("title", `Test with "quotes" and 'single quotes'`)
 
 	columns := []string{"id", "title"}
-	html := render.TablePage("posts", records, columns, "/view", "", render.ServerParams{}, collection.Fields, render.SEOData{})
+	html := render.TablePage("posts", records, columns, "/pocketmd", "", render.ServerParams{}, collection.Fields, render.SEOData{})
 	doc := parseHTML(t, html)
 
 	if !strings.Contains(doc.Text(), `Test with "quotes" and 'single quotes'`) {
@@ -463,7 +463,7 @@ func TestHTMLWithLongText(t *testing.T) {
 	records[0].Set("content", longText)
 
 	columns := []string{"id", "content"}
-	html := render.TablePage("posts", records, columns, "/view", "", render.ServerParams{}, collection.Fields, render.SEOData{})
+	html := render.TablePage("posts", records, columns, "/pocketmd", "", render.ServerParams{}, collection.Fields, render.SEOData{})
 	doc := parseHTML(t, html)
 
 	// Long text is now wrapped in .cell-content with truncated span inside
@@ -496,7 +496,7 @@ func TestHTMLWithNumbers(t *testing.T) {
 	records[0].Set("price", 99.99)
 
 	columns := []string{"id", "views", "price"}
-	html := render.TablePage("posts", records, columns, "/view", "", render.ServerParams{}, collection.Fields, render.SEOData{})
+	html := render.TablePage("posts", records, columns, "/pocketmd", "", render.ServerParams{}, collection.Fields, render.SEOData{})
 	doc := parseHTML(t, html)
 
 	if doc.Find(".type-number").Length() < 1 { // Assuming numbers get a class, strictly speaking view.templ uses it for float
@@ -523,7 +523,7 @@ func TestHTMLWithBoolean(t *testing.T) {
 	records[1].Set("active", false)
 
 	columns := []string{"id", "active"}
-	html := render.TablePage("posts", records, columns, "/view", "", render.ServerParams{}, collection.Fields, render.SEOData{})
+	html := render.TablePage("posts", records, columns, "/pocketmd", "", render.ServerParams{}, collection.Fields, render.SEOData{})
 	doc := parseHTML(t, html)
 
 	// Boolean values are wrapped in .cell-content with type-bool-* classes
@@ -592,7 +592,7 @@ func TestServerParamsPagination(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			html := render.TablePage("posts", nil, []string{"id"}, "/view", "", tt.params, nil, render.SEOData{})
+			html := render.TablePage("posts", nil, []string{"id"}, "/pocketmd", "", tt.params, nil, render.SEOData{})
 			doc := parseHTML(t, html)
 
 			actual := doc.Find(tt.selector).Text()

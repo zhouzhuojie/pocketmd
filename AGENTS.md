@@ -40,7 +40,7 @@ pocketmd/
     ```bash
     mise run dev
     ```
-    Access at `http://localhost:8090/view/posts` (or similar).
+    Access at `http://localhost:8090/pocketmd/posts` (or similar).
 
 ## Design Philosophy
 - **TUI-like**: Simple, grid-based, high contrast, monospace friendly.

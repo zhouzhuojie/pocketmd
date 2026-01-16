@@ -801,9 +801,8 @@
       const data = JSON.parse(e.data);
       const clientId = data.clientId;
 
-      const collectionMatch = window.location.pathname.match(/\/view\/([^\/]+)/);
-      if (collectionMatch) {
-        currentCollection = collectionMatch[1];
+      if (window.serverParams && window.serverParams.collection) {
+        currentCollection = window.serverParams.collection;
         await subscribeToCollection(currentCollection, clientId);
 
         eventSource.addEventListener(currentCollection + '/*', async function(e) {

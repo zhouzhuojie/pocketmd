@@ -300,6 +300,7 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 		// Data for JS
 		@templ.Raw(fmt.Sprintf(`<script>
 			window.serverParams = {
+				collection: %s,
 				search: %s,
 				filter: %s,
 				sort: %s,
@@ -307,6 +308,7 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 				page: %s
 			};
 		</script>`, 
+			jsonString(collection),
 			jsonString(params.Search),
 			jsonString(params.Filter), 
 			jsonString(params.Sort), 
