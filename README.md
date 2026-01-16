@@ -59,7 +59,7 @@ To add PocketMD to your own PocketBase project:
        pocketmd.Register(app, pocketmd.Options{
            Prefix:             "/pocketmd",
            EnableLanding:      true,
-           AllowedCollections: []string{"posts", "public_*"}, // Optional: Whitelist collections
+           AllowedCollections: []string{"posts", "public_*"}, // Mandatory: Whitelist collections (wildcards supported)
        })
 
        if err := app.Start(); err != nil {
@@ -78,8 +78,9 @@ type Options struct {
     Prefix string
     // EnableLanding enables the landing page that lists all allowed collections
     EnableLanding bool
-    // AllowedCollections is a whitelist of collection names or patterns (e.g., "public_*")
-    // If empty, all collections are accessible (subject to their own API rules).
+    // AllowedCollections is a mandatory whitelist for security.
+    // Use "*" to allow all collections (not recommended for production).
+    // Supports prefix matching with "*" suffix (e.g., "public_*").
     AllowedCollections []string
     // SiteTitle is the title displayed in the header and metadata
     SiteTitle string
@@ -113,7 +114,7 @@ type Options struct {
    Navigate to `http://localhost:8090/pocketmd` to see your collections.
 
 ### Other Commands
-- **Generate code**: `mise run gen`
+- **Generate code**: `mise run codegen`
 - **Run tests**: `mise run test`
 
 ## License

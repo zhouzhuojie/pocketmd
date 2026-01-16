@@ -657,14 +657,14 @@ func TableView(collection string, records []*core.Record, columns []string, pref
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 54, "</div></div><div class=\"controls-area\"><span class=\"live-indicator live-indicator-only\" id=\"live-indicator\" title=\"Live streaming realtime data\"></span><div class=\"input-bar\"><div class=\"input-group search-group\"><span class=\"prefix\">/</span> <input type=\"text\" id=\"global-search\" class=\"bare-input\" placeholder=\"search...\" value=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 54, "</div></div><div class=\"controls-area\"><div class=\"input-bar\"><div class=\"input-group search-group\"><span class=\"prefix\">/</span> <input type=\"text\" id=\"global-search\" class=\"bare-input\" placeholder=\"search...\" value=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var38 string
 		templ_7745c5c3_Var38, templ_7745c5c3_Err = templ.JoinStringErrs(params.Search)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 137, Col: 109}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 136, Col: 109}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var38))
 		if templ_7745c5c3_Err != nil {
@@ -696,7 +696,7 @@ func TableView(collection string, records []*core.Record, columns []string, pref
 		var templ_7745c5c3_Var40 string
 		templ_7745c5c3_Var40, templ_7745c5c3_Err = templ.JoinStringErrs(params.Filter)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 145, Col: 113}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 144, Col: 113}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var40))
 		if templ_7745c5c3_Err != nil {
@@ -733,7 +733,7 @@ func TableView(collection string, records []*core.Record, columns []string, pref
 			var templ_7745c5c3_Var42 string
 			templ_7745c5c3_Var42, templ_7745c5c3_Err = templ.JoinStringErrs(params.Error)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 151, Col: 49}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 150, Col: 49}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var42))
 			if templ_7745c5c3_Err != nil {
@@ -760,7 +760,7 @@ func TableView(collection string, records []*core.Record, columns []string, pref
 			var templ_7745c5c3_Var43 string
 			templ_7745c5c3_Var43, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf("%d", n))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 160, Col: 44}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 159, Col: 44}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var43))
 			if templ_7745c5c3_Err != nil {
@@ -783,7 +783,7 @@ func TableView(collection string, records []*core.Record, columns []string, pref
 			var templ_7745c5c3_Var44 string
 			templ_7745c5c3_Var44, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf("%d", n))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 160, Col: 103}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 159, Col: 103}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var44))
 			if templ_7745c5c3_Err != nil {
@@ -811,7 +811,7 @@ func TableView(collection string, records []*core.Record, columns []string, pref
 		var templ_7745c5c3_Var45 string
 		templ_7745c5c3_Var45, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf("%d", params.Page))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 165, Col: 63}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 164, Col: 63}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var45))
 		if templ_7745c5c3_Err != nil {
@@ -850,7 +850,7 @@ func TableView(collection string, records []*core.Record, columns []string, pref
 				var templ_7745c5c3_Var47 string
 				templ_7745c5c3_Var47, templ_7745c5c3_Err = templ.JoinStringErrs(col)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 189, Col: 27}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 188, Col: 27}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var47))
 				if templ_7745c5c3_Err != nil {
@@ -876,7 +876,7 @@ func TableView(collection string, records []*core.Record, columns []string, pref
 				var templ_7745c5c3_Var49 string
 				templ_7745c5c3_Var49, templ_7745c5c3_Err = templ.JoinStringErrs(col)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 191, Col: 16}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 190, Col: 16}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var49))
 				if templ_7745c5c3_Err != nil {
@@ -915,7 +915,7 @@ func TableView(collection string, records []*core.Record, columns []string, pref
 			var templ_7745c5c3_Var50 string
 			templ_7745c5c3_Var50, templ_7745c5c3_Err = templ.JoinStringErrs(record.Id)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 205, Col: 30}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 204, Col: 30}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var50))
 			if templ_7745c5c3_Err != nil {
@@ -928,7 +928,7 @@ func TableView(collection string, records []*core.Record, columns []string, pref
 			var templ_7745c5c3_Var51 string
 			templ_7745c5c3_Var51, templ_7745c5c3_Err = templ.JoinStringErrs(record.Id)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 207, Col: 43}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 206, Col: 43}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var51))
 			if templ_7745c5c3_Err != nil {
@@ -955,7 +955,7 @@ func TableView(collection string, records []*core.Record, columns []string, pref
 					var templ_7745c5c3_Var52 string
 					templ_7745c5c3_Var52, templ_7745c5c3_Err = templ.JoinStringErrs(col)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 212, Col: 28}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 211, Col: 28}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var52))
 					if templ_7745c5c3_Err != nil {
@@ -980,20 +980,20 @@ func TableView(collection string, records []*core.Record, columns []string, pref
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 89, "</tbody></table></div><footer class=\"app-footer\"><span class=\"status-message\">READY. ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 89, "</tbody></table></div><footer class=\"app-footer\"><div style=\"display: flex; align-items: center;\"><div class=\"live-status\" id=\"live-indicator\" title=\"Live streaming realtime data\"><span class=\"live-dot\"></span> <span class=\"live-text\">LIVE</span></div><span class=\"status-message\">READY. ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var53 string
 		templ_7745c5c3_Var53, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf("%d", len(records)))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 222, Col: 73}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 226, Col: 74}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var53))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 90, " records loaded.</span><div class=\"shortcuts\"><span>[search: /]</span> <span>[filter: s]</span></div></footer></div><div id=\"side-panel\" class=\"side-panel\"><div class=\"side-panel-header\"><span class=\"side-panel-title\" id=\"side-panel-title\">Record Details</span> <button class=\"side-panel-close\" id=\"side-panel-close\">×</button></div><div class=\"side-panel-content\"><div class=\"api-card\"><div class=\"api-header\"><span class=\"api-title\">Markdown API</span> <span class=\"api-badge\">LLM OPTIMIZED</span></div><p class=\"api-desc\">Fetch this data as a clean Markdown table, perfect for LLM context windows.</p><div class=\"terminal-block\"><div class=\"terminal-header\"><span>$ REQUEST</span> <button class=\"icon-copy-btn\" id=\"copy-curl-md\" title=\"Copy Command\"><span class=\"copy-symbol\">⧉</span></button></div><pre class=\"terminal-code\" id=\"curl-md-code\"></pre></div><div class=\"preview-block\"><div class=\"preview-header\"><span>RESPONSE PREVIEW</span> <button class=\"text-copy-btn\" id=\"copy-md-result\">Copy Output</button></div><pre class=\"preview-code\" id=\"md-result\"></pre></div></div><div class=\"api-card\"><div class=\"api-header\"><span class=\"api-title\">JSON API</span> <span class=\"api-badge\">STRUCTURED DATA</span></div><p class=\"api-desc\">Standard PocketBase JSON response with pagination and metadata.</p><div class=\"terminal-block\"><div class=\"terminal-header\"><span>$ REQUEST</span> <button class=\"icon-copy-btn\" id=\"copy-curl-json\" title=\"Copy Command\"><span class=\"copy-symbol\">⧉</span></button></div><pre class=\"terminal-code\" id=\"curl-json-code\"></pre></div><div class=\"preview-block\"><div class=\"preview-header\"><span>RESPONSE PREVIEW</span> <button class=\"text-copy-btn\" id=\"copy-json-result\">Copy Output</button></div><pre class=\"preview-code\" id=\"json-result\"></pre></div></div></div></div><div id=\"side-panel-overlay\" class=\"side-panel-overlay\"></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 90, " records loaded.</span></div><div class=\"shortcuts\"><span>[search: /]</span> <span>[filter: s]</span></div></footer></div><div id=\"side-panel\" class=\"side-panel\"><div class=\"side-panel-header\"><span class=\"side-panel-title\" id=\"side-panel-title\">Record Details</span> <button class=\"side-panel-close\" id=\"side-panel-close\">×</button></div><div class=\"side-panel-content\"><div class=\"api-card\"><div class=\"api-header\"><span class=\"api-title\">Markdown API</span> <span class=\"api-badge\">LLM OPTIMIZED</span></div><p class=\"api-desc\">Fetch this data as a clean Markdown table, perfect for LLM context windows.</p><div class=\"terminal-block\"><div class=\"terminal-header\"><span>$ REQUEST</span> <button class=\"icon-copy-btn\" id=\"copy-curl-md\" title=\"Copy Command\"><span class=\"copy-symbol\">⧉</span></button></div><pre class=\"terminal-code\" id=\"curl-md-code\"></pre></div><div class=\"preview-block\"><div class=\"preview-header\"><span>RESPONSE PREVIEW</span> <button class=\"text-copy-btn\" id=\"copy-md-result\">Copy Output</button></div><pre class=\"preview-code\" id=\"md-result\"></pre></div></div><div class=\"api-card\"><div class=\"api-header\"><span class=\"api-title\">JSON API</span> <span class=\"api-badge\">STRUCTURED DATA</span></div><p class=\"api-desc\">Standard PocketBase JSON response with pagination and metadata.</p><div class=\"terminal-block\"><div class=\"terminal-header\"><span>$ REQUEST</span> <button class=\"icon-copy-btn\" id=\"copy-curl-json\" title=\"Copy Command\"><span class=\"copy-symbol\">⧉</span></button></div><pre class=\"terminal-code\" id=\"curl-json-code\"></pre></div><div class=\"preview-block\"><div class=\"preview-header\"><span>RESPONSE PREVIEW</span> <button class=\"text-copy-btn\" id=\"copy-json-result\">Copy Output</button></div><pre class=\"preview-code\" id=\"json-result\"></pre></div></div></div></div><div id=\"side-panel-overlay\" class=\"side-panel-overlay\"></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1030,7 +1030,7 @@ func TableView(collection string, records []*core.Record, columns []string, pref
 		var templ_7745c5c3_Var54 string
 		templ_7745c5c3_Var54, templ_7745c5c3_Err = templ.JoinStringErrs(prefix + "/static/" + assetName("tanstack-table.esm.js"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 324, Col: 72}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 329, Col: 72}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var54))
 		if templ_7745c5c3_Err != nil {
@@ -1043,7 +1043,7 @@ func TableView(collection string, records []*core.Record, columns []string, pref
 		var templ_7745c5c3_Var55 string
 		templ_7745c5c3_Var55, templ_7745c5c3_Err = templ.JoinStringErrs(prefix + "/static/" + assetName("table.js"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 325, Col: 59}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 330, Col: 59}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var55))
 		if templ_7745c5c3_Err != nil {
@@ -1086,7 +1086,7 @@ func LandingView(collections []string, prefix string) templ.Component {
 		var templ_7745c5c3_Var57 templ.SafeURL
 		templ_7745c5c3_Var57, templ_7745c5c3_Err = templ.JoinURLErrs(prefix + "/static/" + assetName("style.css"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 338, Col: 76}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 343, Col: 76}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var57))
 		if templ_7745c5c3_Err != nil {
@@ -1104,7 +1104,7 @@ func LandingView(collections []string, prefix string) templ.Component {
 			var templ_7745c5c3_Var58 string
 			templ_7745c5c3_Var58, templ_7745c5c3_Err = templ.JoinStringErrs(strings.ToLower(c))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 353, Col: 40}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 358, Col: 40}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var58))
 			if templ_7745c5c3_Err != nil {
@@ -1117,7 +1117,7 @@ func LandingView(collections []string, prefix string) templ.Component {
 			var templ_7745c5c3_Var59 templ.SafeURL
 			templ_7745c5c3_Var59, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL(prefix + "/" + c))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 354, Col: 48}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 359, Col: 48}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var59))
 			if templ_7745c5c3_Err != nil {
@@ -1130,7 +1130,7 @@ func LandingView(collections []string, prefix string) templ.Component {
 			var templ_7745c5c3_Var60 string
 			templ_7745c5c3_Var60, templ_7745c5c3_Err = templ.JoinStringErrs(c)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 356, Col: 11}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `render/view.templ`, Line: 361, Col: 11}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var60))
 			if templ_7745c5c3_Err != nil {

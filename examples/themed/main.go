@@ -12,7 +12,8 @@ func main() {
 
 	// Register pocketmd with custom theme
 	pocketmd.Register(app, pocketmd.Options{
-		Prefix: "/tables",
+		Prefix:             "/tables",
+		AllowedCollections: []string{"*"}, // Use "*" to allow all collections (not recommended for production)
 		Theme: `
 			:root {
 				--bg: #0f172a;

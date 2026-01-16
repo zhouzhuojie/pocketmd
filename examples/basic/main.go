@@ -10,8 +10,10 @@ import (
 func main() {
 	app := pocketbase.New()
 
-	// Register pocketmd with default options
-	pocketmd.Register(app, pocketmd.Options{})
+	// Register pocketmd with basic options
+	pocketmd.Register(app, pocketmd.Options{
+		AllowedCollections: []string{"*"}, // Use "*" to allow all collections (not recommended for production)
+	})
 
 	if err := app.Start(); err != nil {
 		log.Fatal(err)

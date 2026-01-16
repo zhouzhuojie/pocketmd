@@ -130,7 +130,6 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 				</div>
 				
 				<div class="controls-area">
-					<span class="live-indicator live-indicator-only" id="live-indicator" title="Live streaming realtime data"></span>
 					<div class="input-bar">
 						<div class="input-group search-group">
 							<span class="prefix">/</span>
@@ -219,7 +218,13 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 			</div>
 			
 			<footer class="app-footer">
-				<span class="status-message">READY. { fmt.Sprintf("%d", len(records)) } records loaded.</span>
+				<div style="display: flex; align-items: center;">
+					<div class="live-status" id="live-indicator" title="Live streaming realtime data">
+						<span class="live-dot"></span>
+						<span class="live-text">LIVE</span>
+					</div>
+					<span class="status-message">READY. { fmt.Sprintf("%d", len(records)) } records loaded.</span>
+				</div>
 				<div class="shortcuts">
 					<span>[search: /]</span>
 					<span>[filter: s]</span>
