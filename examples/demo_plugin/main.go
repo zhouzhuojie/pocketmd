@@ -73,10 +73,10 @@ func main() {
 		},
 	})
 
-	fmt.Println("\n🚀 Server starting with multiple plugins...")
+	fmt.Println("🚀 Server starting with multiple plugins...")
 	fmt.Println("   - Demo plugin: /api/demo/health, /api/demo/info")
 	fmt.Println("   - PocketMD: /pocketmd/{collection}")
-	fmt.Println("\n   Both plugins work because each calls e.Next()!\n")
+	fmt.Println("   Both plugins work because each calls e.Next()!")
 
 	if err := app.Start(); err != nil {
 		log.Fatal(err)
