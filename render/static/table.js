@@ -910,4 +910,86 @@
       return false;
     }
   }
+
+  // === Datastar Compatible Functions ===
+  // These functions are called by Datastar's data-on:* attributes
+
+  // Copy ID to clipboard (called from InlineCopyButton)
+  window.copyId = function(recordId) {
+    const text = recordId;
+    navigator.clipboard.writeText(text).then(() => {
+      // Visual feedback via Datastar will handle styling
+      console.log('Copied:', text);
+    }).catch(err => {
+      console.error('Failed to copy:', err);
+    });
+  };
+
+  // Search table (called from global-search input)
+  window.searchTable = function(value) {
+    // Update Datastar store
+    if (window.Datastar) {
+      window.Datastar.store().search = value;
+    }
+    // Debounce actual search
+    clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(() => {
+      currentParams.search = value;
+      currentParams.page = 1;
+      navigateWithParams(currentParams);
+    }, 300);
+  };
+
+  // Clear search
+  window.clearSearch = function() {
+    if (window.Datastar) {
+      window.Datastar.store().search = '';
+    }
+    searchInput.value = '';
+    currentParams.search = '';
+    currentParams.page = 1;
+    navigateWithParams(currentParams);
+  };
+
+  // Pagination functions
+  window.prevPage = function() {
+    if (currentParams.page > 1) {
+      currentParams.page--;
+      if (window.Datastar) {
+        window.Datastar.store().page = currentParams.page;
+      }
+      navigateWithParams(currentParams);
+    }
+  };
+
+  window.nextPage = function() {
+    currentParams.page++;
+    if (window.Datastar) {
+      window.Datastar.store().page = currentParams.page;
+    }
+    navigateWithParams(currentParams);
+  };
+
+  // Change per-page setting
+  window.changePerPage = function(value) {
+    currentParams.perPage = parseInt(value, 10);
+    currentParams.page = 1;
+    if (window.Datastar) {
+      window.Datastar.store().perPage = currentParams.perPage;
+      window.Datastar.store().page = 1;
+    }
+    navigateWithParams(currentParams);
+  };
+
+  // Handle realtime updates from Datastar SSE
+  window.handleRealtimeUpdate = function(eventData) {
+    console.log('Datastar SSE update:', eventData);
+    // eventData contains the SSE message data
+    // Parse and update table accordingly
+    if (eventData && eventData.action && eventData.record) {
+      handleRecordUpdate(eventData);
+    }
+  };
+
+  let searchDebounce = null;
 })();
