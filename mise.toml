@@ -13,7 +13,7 @@ run = "golangci-lint run --fix"
 description = "Run linters with autofix"
 
 [tasks.codegen]
-run = ["templ generate", "go generate ./..."]
+run = ["templ generate", "bash scripts/gen_assets.sh"]
 description = "Generate templ and other code"
 
 [tasks.test]
