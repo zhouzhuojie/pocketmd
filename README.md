@@ -84,11 +84,16 @@ curl -H "Accept: application/json" http://localhost:8090/pocketmd/posts
 - **Zero-Build Runtime**: Pure Go for the app; Node is only needed for optional Playwright E2E tests.
 - **Power Filters**: Supports full PocketBase syntax (e.g., `views > 100 && active = true`).
 - **Live Preview**: Inspect JSON/Markdown via the side panel.
-- **Datastar-Powered UX**: Declarative hypermedia attributes + SSE updates keep the UI reactive while server-rendered HTML stays the source of truth.
 
-## Why Datastar
+## Performance & Security
 
-Datastar keeps the frontend fast and lean: tiny declarative attributes for reactivity, server-rendered HTML for correctness, and SSE for instant updates. You get framework-level interactivity without the bundle size or complex build pipeline.
+- **Lean payloads**: Markdown responses reduce tokens and bandwidth for agents.
+- **Server-rendered HTML**: Keeps the UI deterministic and easy to reason about under load.
+- **Native access control**: List/view rules are respected across HTML, JSON, Markdown, and realtime updates; unauthorized records never reach the browser.
+
+## Implementation Notes
+
+PocketMD uses minimal client-side enhancements to keep the UI reactive. Datastar provides the lightweight hypermedia hooks that keep page updates fast without introducing a heavy frontend stack.
 
 ## Development
 
