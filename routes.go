@@ -463,6 +463,43 @@ func serveSSE(re *core.RequestEvent, app *pocketbase.PocketBase, opts Options) e
 		re.Response.(http.Flusher).Flush()
 	}
 
+	addClassToTag := func(html, tag, className string) string {
+		open := "<" + tag
+		var out strings.Builder
+		i := 0
+		for {
+			idx := strings.Index(html[i:], open)
+			if idx == -1 {
+				out.WriteString(html[i:])
+				break
+			}
+			idx += i
+			out.WriteString(html[i:idx])
+			end := strings.Index(html[idx:], ">")
+			if end == -1 {
+				out.WriteString(html[idx:])
+				break
+			}
+			end += idx
+			tagText := html[idx:end]
+			if strings.Contains(tagText, `class="`) {
+				tagText = strings.Replace(tagText, `class="`, `class="`+className+" ", 1)
+			} else {
+				tagText = tagText + ` class="` + className + `"`
+			}
+			out.WriteString(tagText)
+			out.WriteByte('>')
+			i = end + 1
+		}
+		return out.String()
+	}
+
+	applyRowAnimations := func(html string) string {
+		html = addClassToTag(html, "tr", "row-updated")
+		html = addClassToTag(html, "td", "cell-updated")
+		return html
+	}
+
 	// Set SSE headers
 	re.Response.Header().Set("Content-Type", "text/event-stream")
 	re.Response.Header().Set("Cache-Control", "no-cache")
@@ -573,7 +610,7 @@ func serveSSE(re *core.RequestEvent, app *pocketbase.PocketBase, opts Options) e
 				continue
 			}
 
-			rowHTML := render.TableRowHTML(event.Record, columns)
+			rowHTML := applyRowAnimations(render.TableRowHTML(event.Record, columns))
 
 			if event.Action == "create" {
 				lines := []string{
