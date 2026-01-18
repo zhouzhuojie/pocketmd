@@ -42,6 +42,9 @@ pocketmd/
     ```
     Access at `http://localhost:8090/pocketmd/posts` (or similar).
 
+> [!NOTE]
+> Use `mise` for all project commands (e.g., `mise run lint`, `mise run test`) to avoid Go toolchain issues.
+
 ## Design Philosophy
 - **TUI-like**: Simple, grid-based, high contrast, monospace friendly.
 - **PocketBase Native**: Uses PB filter syntax directly.

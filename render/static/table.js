@@ -1,5 +1,11 @@
 (function () {
   // === Helper Functions ===
+  const debugEnabled = new URLSearchParams(window.location.search).has('debug');
+
+  function debugLog() {
+    if (!debugEnabled) return;
+    console.log.apply(console, arguments);
+  }
 
   function escapeFilterValue(value) {
     return String(value).replace(/"/g, '\\"');
@@ -21,24 +27,6 @@
       return `${searchFilter} && (${explicitFilter})`;
     }
     return searchFilter || explicitFilter || '';
-  }
-
-  function fetchRowHtml(recordId) {
-    const container = document.querySelector('.app-container');
-    const endpoint = container ? container.getAttribute('data-row-endpoint') : '';
-    if (!endpoint) {
-      return Promise.reject(new Error('Missing row endpoint'));
-    }
-
-    const url = endpoint.replace(/\/$/, '') + '/' + encodeURIComponent(recordId);
-    return fetch(url, { headers: { 'Accept': 'text/html' } }).then(response => {
-      if (!response.ok) {
-        const err = new Error('Row fetch failed: ' + response.status);
-        err.status = response.status;
-        throw err;
-      }
-      return response.text();
-    });
   }
 
   function parseRowHtml(html) {
@@ -315,7 +303,7 @@
   }
 
   window.handleRealtimeUpdate = function (eventData) {
-    console.log('Datastar SSE update:', eventData);
+    debugLog('Datastar SSE update:', eventData);
 
     if (eventData && eventData.action && eventData.record) {
       const { action, record } = eventData;
@@ -337,36 +325,32 @@
 
       const targetAction = action === 'create' ? 'create' : 'update';
 
-      fetchRowHtml(record.id)
-        .then(html => {
-          const newRow = parseRowHtml(html);
-          if (!newRow) return;
+      const applyRowUpdate = function (rowHtml) {
+        const newRow = parseRowHtml(rowHtml);
+        if (!newRow) return;
 
-          const existingRow = document.querySelector('tr[data-id="' + record.id + '"]');
-          if (existingRow) {
-            existingRow.replaceWith(newRow);
+        const existingRow = document.querySelector('tr[data-id="' + record.id + '"]');
+        if (existingRow) {
+          existingRow.replaceWith(newRow);
+        } else {
+          const firstRow = tbody.querySelector('tr');
+          if (firstRow) {
+            tbody.insertBefore(newRow, firstRow);
           } else {
-            const firstRow = tbody.querySelector('tr');
-            if (firstRow) {
-              tbody.insertBefore(newRow, firstRow);
-            } else {
-              tbody.appendChild(newRow);
-            }
+            tbody.appendChild(newRow);
           }
+        }
 
-          bindCellCopyButtons(newRow);
-          flashCell(record.id, targetAction);
-          updateLiveStatus(targetAction === 'create' ? 'Record created' : 'Record updated');
-        })
-        .catch(err => {
-          if (err && (err.status === 404 || err.status === 403)) {
-            const row = document.querySelector('tr[data-id="' + record.id + '"]');
-            if (row) row.remove();
-            updateLiveStatus('Record removed');
-            return;
-          }
-          console.error('SSE: Failed to fetch row:', err);
-        });
+        bindCellCopyButtons(newRow);
+        flashCell(record.id, targetAction);
+        updateLiveStatus(targetAction === 'create' ? 'Record created' : 'Record updated');
+      };
+
+      if (eventData.rowHtml) {
+        applyRowUpdate(eventData.rowHtml);
+      } else {
+        console.warn('SSE: Missing rowHtml payload, skipping row update');
+      }
     }
   };
 
@@ -411,6 +395,22 @@
     // === Initialize Filter Input ===
     if (filterInput && window.serverParams && window.serverParams.filter) {
       filterInput.value = window.serverParams.filter;
+    }
+
+    // === Search/Filter Enter Handling (fallback if Datastar bindings don't fire) ===
+    if (searchInput) {
+      searchInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          window.searchTable(searchInput.value);
+        }
+      });
+    }
+    if (filterInput) {
+      filterInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          window.filterTable(filterInput.value);
+        }
+      });
     }
 
     // === Syntax Dropdown ===
@@ -661,20 +661,20 @@
       }
       
       const sseUrl = dataSse;
-      console.log('SSE: Connecting to', sseUrl);
+    debugLog('SSE: Connecting to', sseUrl);
       
       try {
         eventSource = new EventSource(sseUrl);
         
         eventSource.onopen = function() {
-          console.log('SSE: Connected successfully');
+          debugLog('SSE: Connected successfully');
           liveIndicator.classList.add('active');
           liveIndicator.setAttribute('title', 'Connected - receiving live updates');
           reconnectAttempts = 0;
         };
         
         eventSource.onerror = function(e) {
-          console.log('SSE: Connection error', e);
+          debugLog('SSE: Connection error', e);
           liveIndicator.classList.remove('active');
           liveIndicator.setAttribute('title', 'Disconnected - reconnecting...');
           
@@ -688,7 +688,7 @@
           if (reconnectAttempts < maxReconnectAttempts) {
             reconnectAttempts++;
             const delay = Math.min(1000 * Math.pow(2, reconnectAttempts), 30000);
-            console.log('SSE: Reconnecting in', delay, 'ms (attempt', reconnectAttempts, ')');
+            debugLog('SSE: Reconnecting in', delay, 'ms (attempt', reconnectAttempts, ')');
             clearTimeout(reconnectTimeout);
             reconnectTimeout = setTimeout(connectSSE, delay);
           } else {
@@ -699,7 +699,7 @@
         
         // Handle all messages (fallback)
         eventSource.onmessage = function(e) {
-          console.log('SSE: Received message event:', e.data);
+          debugLog('SSE: Received message event:', e.data);
           try {
             const data = JSON.parse(e.data);
             handleSSEEvent(data);
@@ -711,7 +711,7 @@
         // Listen for collection-specific events (e.g., "posts/*")
         const eventName = collection + '/*';
         eventSource.addEventListener(eventName, function(e) {
-          console.log('SSE: Received', eventName, 'event:', e.data);
+          debugLog('SSE: Received', eventName, 'event:', e.data);
           try {
             const data = JSON.parse(e.data);
             handleSSEEvent(data);
@@ -724,7 +724,7 @@
         eventSource.addEventListener('message', function(e) {
           // Skip if it was already handled by the specific event listener
           if (e.event !== '' && e.event !== 'message') return;
-          console.log('SSE: Received generic message:', e.data);
+          debugLog('SSE: Received generic message:', e.data);
           try {
             const data = JSON.parse(e.data);
             handleSSEEvent(data);
@@ -737,10 +737,21 @@
         console.error('SSE: Connection error:', err);
       }
     }
+
+    function disconnectSSE() {
+      if (eventSource) {
+        eventSource.close();
+        eventSource = null;
+      }
+      if (reconnectTimeout) {
+        clearTimeout(reconnectTimeout);
+        reconnectTimeout = null;
+      }
+    }
     
     // Central event handler
     function handleSSEEvent(data) {
-      console.log('SSE: Handling event:', data);
+      debugLog('SSE: Handling event:', data);
       if (data.action && data.record) {
         window.handleRealtimeUpdate(data);
       }
@@ -748,5 +759,9 @@
     
     // Start SSE connection after a short delay to ensure page is ready
     setTimeout(connectSSE, 500);
+
+    // Ensure SSE disconnects on navigation/unload
+    window.addEventListener('pagehide', disconnectSSE);
+    window.addEventListener('beforeunload', disconnectSSE);
   });
 })();

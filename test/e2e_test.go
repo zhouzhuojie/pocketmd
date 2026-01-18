@@ -1,6 +1,7 @@
 package test
 
 import (
+	"net/url"
 	"strings"
 	"testing"
 
@@ -297,9 +298,6 @@ func TestStaticJS(t *testing.T) {
 	}
 	if !strings.Contains(content, "handleRealtimeUpdate") {
 		t.Error("Expected handleRealtimeUpdate function for Datastar SSE")
-	}
-	if !strings.Contains(content, "fetchRowHtml") {
-		t.Error("Expected fetchRowHtml function for server-rendered realtime updates")
 	}
 }
 
@@ -723,6 +721,43 @@ func TestDatastarSSEContainer(t *testing.T) {
 	sseContainer := doc.Find("[data-sse], [data-sse-closer]")
 	if sseContainer.Length() == 0 {
 		t.Error("Expected data-sse or data-sse-closer attribute for real-time updates")
+	}
+}
+
+func TestDatastarSSEIncludesParams(t *testing.T) {
+	params := render.ServerParams{
+		Search:  "topicA",
+		Filter:  "views > 10",
+		Sort:    "-updated",
+		Page:    2,
+		PerPage: 100,
+	}
+	html := render.TablePage("posts", nil, []string{"id", "title"}, "/pocketmd", "", params, nil, render.SEOData{})
+	doc := parseHTML(t, html)
+
+	live := doc.Find("#live-indicator")
+	if live.Length() == 0 {
+		t.Fatal("Expected live indicator element")
+	}
+	sseURL, exists := live.Attr("data-sse")
+	if !exists {
+		t.Fatal("Expected data-sse attribute")
+	}
+
+	if !strings.Contains(sseURL, "search="+url.QueryEscape(params.Search)) {
+		t.Error("Expected data-sse to include search param")
+	}
+	if !strings.Contains(sseURL, "filter="+url.QueryEscape(params.Filter)) {
+		t.Error("Expected data-sse to include filter param")
+	}
+	if !strings.Contains(sseURL, "sort="+url.QueryEscape(params.Sort)) {
+		t.Error("Expected data-sse to include sort param")
+	}
+	if !strings.Contains(sseURL, "page=2") {
+		t.Error("Expected data-sse to include page param")
+	}
+	if !strings.Contains(sseURL, "per_page=100") {
+		t.Error("Expected data-sse to include per_page param")
 	}
 }
 

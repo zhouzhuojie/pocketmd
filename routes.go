@@ -34,10 +34,6 @@ func registerRoutes(e *core.ServeEvent, app *pocketbase.PocketBase, opts Options
 	e.Router.GET(prefix+"/api/realtime", func(re *core.RequestEvent) error {
 		return serveSSE(re, app, opts)
 	})
-	// HTML row partial for Datastar-driven realtime updates
-	e.Router.GET(prefix+"/api/row/{collection}/{id}", func(re *core.RequestEvent) error {
-		return serveRow(re, app, opts)
-	})
 
 	// Collection view
 	e.Router.GET(prefix+"/{collection}", func(re *core.RequestEvent) error {
@@ -313,41 +309,6 @@ func serveSingleRecord(re *core.RequestEvent, app *pocketbase.PocketBase, opts O
 	return re.String(http.StatusOK, md)
 }
 
-func serveRow(re *core.RequestEvent, app *pocketbase.PocketBase, opts Options) error {
-	collectionName := re.Request.PathValue("collection")
-	recordId := re.Request.PathValue("id")
-
-	collection, err := app.FindCollectionByNameOrId(collectionName)
-	if err != nil {
-		return re.NotFoundError("Collection not found", err)
-	}
-
-	// Check collection whitelist
-	if !isCollectionAllowed(collection.Name, opts.Collections) {
-		return re.ForbiddenError("Collection not allowed", nil)
-	}
-
-	record, err := app.FindRecordById(collectionName, recordId)
-	if err != nil {
-		return re.NotFoundError("Record not found", err)
-	}
-
-	requestInfo, err := re.RequestInfo()
-	if err != nil {
-		return re.BadRequestError("Invalid request", err)
-	}
-
-	canAccess, _ := app.CanAccessRecord(record, requestInfo, collection.ListRule)
-	if !canAccess {
-		return re.ForbiddenError("Access denied", nil)
-	}
-
-	columns := getColumnsForCollection(collection, opts)
-	html := render.TableRowHTML(record, columns)
-	re.Response.Header().Set("Content-Type", "text/html; charset=utf-8")
-	return re.String(http.StatusOK, html)
-}
-
 func serveStatic(re *core.RequestEvent) error {
 	file := re.Request.PathValue("file")
 
@@ -414,6 +375,14 @@ func buildFilterExpr(search, filter string, collection *core.Collection) string 
 	return strings.Join(parts, " && ")
 }
 
+func isInvalidFilterErr(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := err.Error()
+	return strings.Contains(msg, "invalid filter expression") || strings.Contains(msg, "syntax error")
+}
+
 // serveSSE handles Server-Sent Events for Datastar real-time updates
 func serveSSE(re *core.RequestEvent, app *pocketbase.PocketBase, opts Options) error {
 	collectionName := re.Request.URL.Query().Get("collection")
@@ -437,6 +406,42 @@ func serveSSE(re *core.RequestEvent, app *pocketbase.PocketBase, opts Options) e
 	}
 	if collection.ListRule == nil && !requestInfo.HasSuperuserAuth() {
 		return re.ForbiddenError("Access denied", nil)
+	}
+
+	params := parseQueryParams(re)
+	filterExpr := buildFilterExpr(params.Search, params.Filter, collection)
+
+	columns := getColumnsForCollection(collection, opts)
+
+	invalidFilter := false
+	if filterExpr != "" {
+		if _, err := app.FindRecordsByFilter(collectionName, filterExpr, "", 1, 0); err != nil {
+			if isInvalidFilterErr(err) {
+				invalidFilter = true
+			} else {
+				return re.InternalServerError("Failed to validate filter", err)
+			}
+		}
+	}
+
+	recordMatchesFilter := func(recordId string) (bool, error) {
+		if filterExpr == "" {
+			return true, nil
+		}
+		if invalidFilter {
+			return false, nil
+		}
+		escapedId := strings.ReplaceAll(recordId, "'", "\\'")
+		combined := "(" + filterExpr + ") && id = '" + escapedId + "'"
+		records, err := app.FindRecordsByFilter(collectionName, combined, "", 1, 0)
+		if err != nil {
+			if isInvalidFilterErr(err) {
+				invalidFilter = true
+				return false, nil
+			}
+			return false, err
+		}
+		return len(records) > 0, nil
 	}
 
 	// Set SSE headers
@@ -522,6 +527,23 @@ func serveSSE(re *core.RequestEvent, app *pocketbase.PocketBase, opts Options) e
 			if !ok {
 				return nil
 			}
+
+			if invalidFilter {
+				continue
+			}
+
+			if event.Action != "delete" {
+				matches, err := recordMatchesFilter(event.Record.Id)
+				if err != nil {
+					continue
+				}
+				if !matches && event.Action != "create" {
+					event.Action = "delete"
+				} else if !matches {
+					continue
+				}
+			}
+
 			recordData := make(map[string]interface{})
 			recordData["id"] = event.Record.Id
 			for _, field := range collection.Fields {
@@ -536,6 +558,9 @@ func serveSSE(re *core.RequestEvent, app *pocketbase.PocketBase, opts Options) e
 				"record":     recordData,
 				"collection": collectionName,
 				"payload":    "datastar",
+			}
+			if event.Action != "delete" {
+				sseEvent["rowHtml"] = render.TableRowHTML(event.Record, columns)
 			}
 			eventJson, _ := json.Marshal(sseEvent)
 

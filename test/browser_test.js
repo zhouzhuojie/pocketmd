@@ -100,7 +100,7 @@ async function runSmokeTests(page, consoleMessages, consoleErrors) {
 
   // Test 2: Navigate to posts collection
   console.log('\n2. Testing posts collection page...');
-  await page.goto(`${BASE_URL}/pocketmd/posts`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${BASE_URL}/pocketmd/posts?debug=1`, { waitUntil: 'domcontentloaded' });
   const postsTitle = await page.title();
   console.log(`   Title: ${postsTitle}`);
 
@@ -146,7 +146,11 @@ async function runSmokeTests(page, consoleMessages, consoleErrors) {
   await page.waitForLoadState('load');
   const currentUrl = page.url();
   console.log(`   URL after search: ${currentUrl}`);
-  console.log(`   URL has search param: ${currentUrl.includes('search=test') ? 'Yes' : 'No'}`);
+  const hasSearchParam = currentUrl.includes('search=test');
+  console.log(`   URL has search param: ${hasSearchParam ? 'Yes' : 'No'}`);
+  if (!hasSearchParam) {
+    throw new Error('Search did not update URL with search param');
+  }
 
   // Test 8: Test filter functionality
   console.log('\n8. Testing filter...');
@@ -155,11 +159,15 @@ async function runSmokeTests(page, consoleMessages, consoleErrors) {
   await page.waitForLoadState('load');
   const filterUrl = page.url();
   console.log(`   URL after filter: ${filterUrl}`);
-  console.log(`   URL has filter param: ${filterUrl.includes('filter=views') ? 'Yes' : 'No'}`);
+  const hasFilterParam = filterUrl.includes('filter=views');
+  console.log(`   URL has filter param: ${hasFilterParam ? 'Yes' : 'No'}`);
+  if (!hasFilterParam) {
+    throw new Error('Filter did not update URL with filter param');
+  }
 
   // Test 9: Test pagination
   console.log('\n9. Testing pagination...');
-  await page.goto(`${BASE_URL}/pocketmd/posts?per_page=50&page=1`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${BASE_URL}/pocketmd/posts?per_page=50&page=1&debug=1`, { waitUntil: 'domcontentloaded' });
   const perPageSelect = await page.$('#per-page-select');
   const perPageValue = await perPageSelect.inputValue();
   console.log(`   Per-page value: ${perPageValue}`);
@@ -234,8 +242,9 @@ async function runRealtimeTests(page, token) {
   console.log('\n=== Real-time E2E Test ===\n');
 
   // Step 1: Open the posts page
-  console.log('1. Opening posts page...');
-  await page.goto(`${BASE_URL}/pocketmd/posts`, { waitUntil: 'domcontentloaded' });
+  const searchTerm = 'topicA-' + Date.now();
+  console.log(`1. Opening posts page with search=${searchTerm}...`);
+  await page.goto(`${BASE_URL}/pocketmd/posts?search=${encodeURIComponent(searchTerm)}&debug=1`, { waitUntil: 'domcontentloaded' });
 
   // Wait for SSE connection
   console.log('2. Waiting for SSE connection (3s)...');
@@ -261,9 +270,9 @@ async function runRealtimeTests(page, token) {
   let currentPage = await page.textContent('.page-info');
   console.log(`   Current page: ${currentPage}`);
 
-  // Step 3: Create a record via API
-  console.log('\n3. Creating record via API...');
-  const testTitle = 'E2E REALTIME TEST ' + Date.now();
+  // Step 3: Create a matching record via API
+  console.log('\n3. Creating matching record via API...');
+  const testTitle = `${searchTerm} E2E REALTIME TEST`;
   const recordId = await createRecord(token, testTitle);
   console.log(`   Record ID: ${recordId}`);
 
@@ -281,12 +290,26 @@ async function runRealtimeTests(page, token) {
   }, recordId);
   console.log(`   Record ${recordId} in table: ${recordInTable}`);
 
-  // Step 4: Update the record
-  console.log('\n5. Updating record via API...');
-  const updatedTitle = 'E2E UPDATED TEST ' + Date.now();
+  // Step 4: Create a non-matching record (should not appear)
+  console.log('\n5. Creating non-matching record via API...');
+  const nonMatchingTitle = 'topicB-' + Date.now();
+  const nonMatchingId = await createRecord(token, nonMatchingTitle);
+  console.log(`   Non-matching Record ID: ${nonMatchingId}`);
+
+  console.log('6. Waiting for SSE event and UI update (3s)...');
+  await page.waitForTimeout(3000);
+
+  const nonMatchingInTable = await page.evaluate((id) => {
+    return !!document.querySelector(`tr[data-id="${id}"]`);
+  }, nonMatchingId);
+  console.log(`   Non-matching record ${nonMatchingId} in table: ${nonMatchingInTable}`);
+
+  // Step 5: Update the matching record
+  console.log('\n7. Updating record via API...');
+  const updatedTitle = `${searchTerm} E2E UPDATED TEST`;
   await updateRecord(token, recordId, updatedTitle);
 
-  console.log('6. Waiting for update SSE event (3s)...');
+  console.log('8. Waiting for update SSE event (3s)...');
   await page.waitForTimeout(3000);
 
   // Check if the title was updated in the table
@@ -298,11 +321,11 @@ async function runRealtimeTests(page, token) {
   }, recordId);
   console.log(`   Title in table after update: ${titleInTable?.substring(0, 30)}...`);
 
-  // Step 5: Delete the record
-  console.log('\n7. Deleting record via API...');
+  // Step 6: Delete the record
+  console.log('\n9. Deleting record via API...');
   await deleteRecord(token, recordId);
 
-  console.log('8. Waiting for delete SSE event (3s)...');
+  console.log('10. Waiting for delete SSE event (3s)...');
   await page.waitForTimeout(3000);
 
   // Check if record is removed from table
@@ -311,14 +334,19 @@ async function runRealtimeTests(page, token) {
   }, recordId);
   console.log(`   Record still in table after delete: ${recordStillInTable}`);
 
+  // Cleanup non-matching record
+  console.log('\n11. Cleaning up non-matching record...');
+  await deleteRecord(token, nonMatchingId);
+
   // Summary
   console.log('\n=== SUMMARY ===');
   console.log(`Live indicator active: ${liveActive ? 'YES' : 'NO'}`);
   console.log(`Record appeared after CREATE: ${recordInTable ? 'YES' : 'NO'}`);
+  console.log(`Non-matching record stayed hidden: ${!nonMatchingInTable ? 'YES' : 'NO'}`);
   console.log(`Title updated after UPDATE: ${titleInTable?.includes('E2E UPDATED') ? 'YES' : 'PARTIAL/NO'}`);
   console.log(`Record removed after DELETE: ${!recordStillInTable ? 'YES' : 'NO'}`);
 
-  const success = liveActive && recordInTable && titleInTable?.includes('E2E UPDATED') && !recordStillInTable;
+  const success = liveActive && recordInTable && !nonMatchingInTable && titleInTable?.includes('E2E UPDATED') && !recordStillInTable;
   console.log(`\n=== TEST ${success ? 'PASSED' : 'FAILED'} ===`);
 
   return success;
