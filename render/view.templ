@@ -366,7 +366,7 @@ templ LandingView(collections []string, prefix string) {
 				<div class="landing-header">
 					<h1>PocketMD</h1>
 					<p>Select a collection to view</p>
-					<div class="input-group landing-search-group" style="margin-top: 1rem; border: 1px solid var(--border); padding: 5px 10px;">
+					<div class="input-group landing-search-group" style="margin-top: 1rem; border: 1px solid var(--border-main); padding: 5px 10px;">
 						<span class="prefix">/</span>
 						<input type="text" id="landing-search" class="bare-input" placeholder="filter collections..." autocomplete="off" />
 					</div>
@@ -382,7 +382,7 @@ templ LandingView(collections []string, prefix string) {
 					}
 				</ul>
 				
-				<div class="landing-curl-section" style="margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+				<div class="landing-curl-section" style="margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border-main);">
 					<div class="api-header" style="margin-bottom: 0.5rem;">
 						<span class="api-title" style="font-size: 0.9rem;">API Access</span>
 					</div>
@@ -424,7 +424,7 @@ templ LandingView(collections []string, prefix string) {
 					if (!text) return;
 					navigator.clipboard.writeText(text).then(() => {
 						const originalHtml = btn.innerHTML;
-						btn.innerHTML = '<span class="copy-symbol" style="color: var(--accent);">✓</span>';
+						btn.innerHTML = '<span class="copy-symbol" style="color: var(--color-primary);">✓</span>';
 						setTimeout(() => {
 							btn.innerHTML = originalHtml;
 						}, 1500);

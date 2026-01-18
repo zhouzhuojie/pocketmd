@@ -721,12 +721,12 @@ td {
   justify-content: center;
   align-items: center;
   min-height: 100vh;
-  padding: var(--space-2xl) var(--space-lg);
+  padding: var(--space-xl) var(--space-lg);
 }
 
 .landing-card {
   border: 2px solid var(--border-main);
-  padding: var(--space-2xl);
+  padding: var(--space-lg);
   width: 100%;
   max-width: 500px;
   box-shadow: 8px 8px 0 var(--border-main);
@@ -734,10 +734,32 @@ td {
   max-height: 90vh;
   display: flex;
   flex-direction: column;
+  overflow: hidden; /* Ensure content stays within borders */
+}
+
+@media (max-height: 720px) {
+  .landing-container {
+    align-items: flex-start;
+    padding-top: var(--space-lg);
+    padding-bottom: var(--space-lg);
+  }
+
+  .landing-card {
+    max-height: calc(100vh - (var(--space-lg) * 2));
+  }
+
+  .collection-list {
+    min-height: 0;
+  }
+
+  .landing-curl-section {
+    margin-top: var(--space-lg);
+    padding-top: var(--space-md);
+  }
 }
 
 .landing-header {
-  margin-bottom: var(--space-xl);
+  margin-bottom: var(--space-lg);
   text-align: center;
   flex: 0 0 auto;
 }
@@ -747,21 +769,22 @@ td {
   padding: 0;
   margin: 0;
   flex: 1;
+  min-height: 0; /* Allow shrinking below content size */
   overflow-y: auto;
   border: 1px solid var(--border-main);
-  padding: var(--space-sm);
+  padding: var(--space-xs);
   background: var(--bg-panel);
 }
 
 .landing-curl-section {
   flex: 0 0 auto;
-  margin-top: var(--space-xl);
-  padding-top: var(--space-lg);
+  margin-top: var(--space-lg);
+  padding-top: var(--space-md);
   border-top: 1px solid var(--border-main);
 }
 
 .collection-list li {
-  margin-bottom: var(--space-sm);
+  margin-bottom: 2px;
 }
 
 .collection-link {
@@ -770,7 +793,7 @@ td {
   gap: var(--space-sm);
   color: var(--text-main);
   text-decoration: none;
-  padding: var(--space-sm);
+  padding: 4px var(--space-sm);
   border: 1px solid transparent;
 }
 
@@ -1122,7 +1145,7 @@ td {
 
 .terminal-code {
   margin: 0;
-  padding: var(--space-lg);
+  padding: var(--space-md);
   font-family: var(--font-mono);
   font-size: 0.8rem;
   color: var(--text-code);
