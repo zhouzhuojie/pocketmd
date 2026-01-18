@@ -1,6 +1,6 @@
 package render
 
-//go:generate go run ../cmd/gen-assets
+//go:generate bash ../scripts/gen_assets.sh
 
 import (
 	"embed"
