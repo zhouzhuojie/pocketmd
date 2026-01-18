@@ -1,11 +1,5 @@
 (function () {
   // === Helper Functions ===
-  const debugEnabled = new URLSearchParams(window.location.search).has('debug');
-
-  function debugLog() {
-    if (!debugEnabled) return;
-    console.log.apply(console, arguments);
-  }
 
   function escapeFilterValue(value) {
     return String(value).replace(/"/g, '\\"');
@@ -27,12 +21,6 @@
       return `${searchFilter} && (${explicitFilter})`;
     }
     return searchFilter || explicitFilter || '';
-  }
-
-  function parseRowHtml(html) {
-    const template = document.createElement('template');
-    template.innerHTML = html.trim();
-    return template.content.firstElementChild;
   }
 
   function escapeRegex(str) {
@@ -138,45 +126,6 @@
     window.serverParams[key] = value;
     window.serverParams.page = 1;
     navigateWithParams(window.serverParams);
-  }
-
-  function updateLiveStatus(message) {
-    const liveIndicator = document.getElementById('live-indicator');
-    if (!liveIndicator) return;
-    if (message) {
-      liveIndicator.classList.add('updating');
-      liveIndicator.setAttribute('title', message);
-      setTimeout(() => {
-        liveIndicator.classList.remove('updating');
-        liveIndicator.setAttribute('title', 'Live streaming realtime data');
-      }, 2000);
-    }
-  }
-
-  function flashCell(recordId, action) {
-    const row = document.querySelector('tr[data-id="' + recordId + '"]');
-    if (!row) return;
-
-    if (action === 'delete') {
-      row.classList.add('row-deleted');
-      setTimeout(() => {
-        row.classList.remove('row-deleted');
-      }, 2000);
-    } else {
-      row.classList.add('row-updated');
-      const cells = row.querySelectorAll('td[data-col]');
-      cells.forEach((cell, index) => {
-        setTimeout(() => {
-          cell.classList.add('cell-updated');
-          setTimeout(() => {
-            cell.classList.remove('cell-updated');
-          }, 500);
-        }, index * 50);
-      });
-      setTimeout(() => {
-        row.classList.remove('row-updated');
-      }, cells.length * 50 + 500);
-    }
   }
 
   // === Global Functions (Datastar compatible) ===
@@ -302,63 +251,13 @@
     }
   }
 
-  window.handleRealtimeUpdate = function (eventData) {
-    debugLog('Datastar SSE update:', eventData);
-
-    if (eventData && eventData.action && eventData.record) {
-      const { action, record } = eventData;
-      const tbody = document.querySelector('tbody');
-
-      if (action === 'delete') {
-        const row = document.querySelector('tr[data-id="' + record.id + '"]');
-        if (row) {
-          flashCell(record.id, 'delete');
-          setTimeout(() => {
-            row.remove();
-          }, 2000);
-        }
-        updateLiveStatus('Record deleted');
-        return;
-      } else if (!tbody) {
-        return;
-      }
-
-      const targetAction = action === 'create' ? 'create' : 'update';
-
-      const applyRowUpdate = function (rowHtml) {
-        const newRow = parseRowHtml(rowHtml);
-        if (!newRow) return;
-
-        const existingRow = document.querySelector('tr[data-id="' + record.id + '"]');
-        if (existingRow) {
-          existingRow.replaceWith(newRow);
-        } else {
-          const firstRow = tbody.querySelector('tr');
-          if (firstRow) {
-            tbody.insertBefore(newRow, firstRow);
-          } else {
-            tbody.appendChild(newRow);
-          }
-        }
-
-        bindCellCopyButtons(newRow);
-        flashCell(record.id, targetAction);
-        updateLiveStatus(targetAction === 'create' ? 'Record created' : 'Record updated');
-      };
-
-      if (eventData.rowHtml) {
-        applyRowUpdate(eventData.rowHtml);
-      } else {
-        console.warn('SSE: Missing rowHtml payload, skipping row update');
-      }
-    }
-  };
-
   function bindCellCopyButtons(root) {
     if (!root) return;
 
     const cellCopyBtns = root.querySelectorAll('.cell-copy-btn');
     cellCopyBtns.forEach(function (btn) {
+      if (btn.dataset.bound === 'true') return;
+      btn.dataset.bound = 'true';
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
         const value = this.dataset.value || this.closest('td').querySelector('.cell-content').textContent;
@@ -376,6 +275,83 @@
           console.error('Failed to copy:', err);
         });
       });
+    });
+  }
+
+  function parseDatastarPatch(payload) {
+    const lines = (payload || '').split('\n');
+    const patch = {
+      selector: '',
+      mode: 'outer',
+      elements: []
+    };
+
+    lines.forEach(line => {
+      if (line.startsWith('selector ')) {
+        patch.selector = line.slice('selector '.length);
+      } else if (line.startsWith('mode ')) {
+        patch.mode = line.slice('mode '.length);
+      } else if (line.startsWith('elements ')) {
+        patch.elements.push(line.slice('elements '.length));
+      }
+    });
+
+    patch.html = patch.elements.join('\n');
+    return patch;
+  }
+
+  function buildElement(html) {
+    const template = document.createElement('template');
+    template.innerHTML = html.trim();
+    return template.content.firstElementChild;
+  }
+
+  function applyDatastarPatch(patch) {
+    if (!patch.selector) return;
+    const targets = document.querySelectorAll(patch.selector);
+    if (!targets.length) return;
+
+    if (patch.mode === 'remove') {
+      targets.forEach(el => el.remove());
+      return;
+    }
+
+    const html = patch.html || '';
+
+    if (patch.mode === 'prepend') {
+      targets[0].insertAdjacentHTML('afterbegin', html);
+      bindCellCopyButtons(targets[0]);
+      return;
+    }
+    if (patch.mode === 'append') {
+      targets[0].insertAdjacentHTML('beforeend', html);
+      bindCellCopyButtons(targets[0]);
+      return;
+    }
+    if (patch.mode === 'before') {
+      targets[0].insertAdjacentHTML('beforebegin', html);
+      bindCellCopyButtons(document);
+      return;
+    }
+    if (patch.mode === 'after') {
+      targets[0].insertAdjacentHTML('afterend', html);
+      bindCellCopyButtons(document);
+      return;
+    }
+    if (patch.mode === 'inner') {
+      targets.forEach(el => {
+        el.innerHTML = html;
+      });
+      bindCellCopyButtons(document);
+      return;
+    }
+
+    targets.forEach(el => {
+      const replacement = buildElement(html);
+      if (replacement) {
+        el.replaceWith(replacement);
+        bindCellCopyButtons(replacement);
+      }
     });
   }
 
@@ -637,131 +613,43 @@
 
     bindCellCopyButtons(document);
 
-    // === SSE Connection (Manual since Datastar ES module doesn't auto-init) ===
+    // === SSE Connection (Datastar patch events) ===
     const liveIndicator = document.getElementById('live-indicator');
     let eventSource = null;
-    let reconnectTimeout = null;
-    let reconnectAttempts = 0;
-    const maxReconnectAttempts = 5;
 
     function connectSSE() {
       if (!liveIndicator) return;
-      
-      const dataSse = liveIndicator.getAttribute('data-sse');
-      if (!dataSse) {
-        console.warn('SSE: No data-sse attribute found');
-        return;
-      }
-      
-      // Get collection from serverParams
-      const collection = window.serverParams?.collection;
-      if (!collection) {
-        console.warn('SSE: No collection in serverParams');
-        return;
-      }
-      
-      const sseUrl = dataSse;
-    debugLog('SSE: Connecting to', sseUrl);
-      
-      try {
-        eventSource = new EventSource(sseUrl);
-        
-        eventSource.onopen = function() {
-          debugLog('SSE: Connected successfully');
-          liveIndicator.classList.add('active');
-          liveIndicator.setAttribute('title', 'Connected - receiving live updates');
-          reconnectAttempts = 0;
-        };
-        
-        eventSource.onerror = function(e) {
-          debugLog('SSE: Connection error', e);
-          liveIndicator.classList.remove('active');
-          liveIndicator.setAttribute('title', 'Disconnected - reconnecting...');
-          
-          // Clean up and reconnect
-          if (eventSource) {
-            eventSource.close();
-            eventSource = null;
-          }
-          
-          // Reconnect after delay with exponential backoff
-          if (reconnectAttempts < maxReconnectAttempts) {
-            reconnectAttempts++;
-            const delay = Math.min(1000 * Math.pow(2, reconnectAttempts), 30000);
-            debugLog('SSE: Reconnecting in', delay, 'ms (attempt', reconnectAttempts, ')');
-            clearTimeout(reconnectTimeout);
-            reconnectTimeout = setTimeout(connectSSE, delay);
-          } else {
-            console.error('SSE: Max reconnection attempts reached');
-            liveIndicator.setAttribute('title', 'Connection failed - please refresh');
-          }
-        };
-        
-        // Handle all messages (fallback)
-        eventSource.onmessage = function(e) {
-          debugLog('SSE: Received message event:', e.data);
-          try {
-            const data = JSON.parse(e.data);
-            handleSSEEvent(data);
-          } catch (err) {
-            console.error('SSE: Failed to parse message:', err);
-          }
-        };
-        
-        // Listen for collection-specific events (e.g., "posts/*")
-        const eventName = collection + '/*';
-        eventSource.addEventListener(eventName, function(e) {
-          debugLog('SSE: Received', eventName, 'event:', e.data);
-          try {
-            const data = JSON.parse(e.data);
-            handleSSEEvent(data);
-          } catch (err) {
-            console.error('SSE: Failed to parse event:', err);
-          }
-        });
-        
-        // Also listen for "message" event type
-        eventSource.addEventListener('message', function(e) {
-          // Skip if it was already handled by the specific event listener
-          if (e.event !== '' && e.event !== 'message') return;
-          debugLog('SSE: Received generic message:', e.data);
-          try {
-            const data = JSON.parse(e.data);
-            handleSSEEvent(data);
-          } catch (err) {
-            // Ignore parse errors for non-JSON messages
-          }
-        });
-        
-      } catch (err) {
-        console.error('SSE: Connection error:', err);
-      }
+
+      const sseUrl = liveIndicator.getAttribute('data-sse');
+      if (!sseUrl) return;
+
+      eventSource = new EventSource(sseUrl);
+
+      eventSource.onopen = function () {
+        liveIndicator.classList.add('active');
+        liveIndicator.setAttribute('title', 'Connected - receiving live updates');
+      };
+
+      eventSource.onerror = function () {
+        liveIndicator.classList.remove('active');
+        liveIndicator.setAttribute('title', 'Disconnected - reconnecting...');
+      };
+
+      eventSource.addEventListener('datastar-patch-elements', function (e) {
+        const patch = parseDatastarPatch(e.data || '');
+        applyDatastarPatch(patch);
+      });
     }
 
     function disconnectSSE() {
-      if (eventSource) {
-        eventSource.close();
-        eventSource = null;
-      }
-      if (reconnectTimeout) {
-        clearTimeout(reconnectTimeout);
-        reconnectTimeout = null;
-      }
+      if (!eventSource) return;
+      eventSource.close();
+      eventSource = null;
     }
-    
-    // Central event handler
-    function handleSSEEvent(data) {
-      debugLog('SSE: Handling event:', data);
-      if (data.action && data.record) {
-        window.handleRealtimeUpdate(data);
-      }
-    }
-    
-    // Start SSE connection after a short delay to ensure page is ready
-    setTimeout(connectSSE, 500);
 
-    // Ensure SSE disconnects on navigation/unload
+    connectSSE();
     window.addEventListener('pagehide', disconnectSSE);
     window.addEventListener('beforeunload', disconnectSSE);
+
   });
 })();

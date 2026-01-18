@@ -1,69 +1,48 @@
 package test
 
 import (
-	"encoding/json"
 	"strings"
 	"testing"
 )
 
-// TestDatastarSSEEventDataFormat tests that SSE events contain the required Datastar fields
+// TestDatastarSSEEventDataFormat tests that SSE events contain Datastar patch fields
 func TestDatastarSSEEventDataFormat(t *testing.T) {
-	// Test the expected SSE event structure for Datastar
-	sseEvent := map[string]interface{}{
-		"action":  "create", // create, update, delete
-		"record":  map[string]interface{}{"id": "rec123", "title": "New Post"},
-		"payload": "datastar",
+	sseLines := []string{
+		"event: datastar-patch-elements",
+		"data: selector tr[data-id=\"rec123\"]",
+		"data: mode outer",
+		"data: elements <tr data-id=\"rec123\"><td>Row</td></tr>",
+		"",
 	}
+	ssePayload := strings.Join(sseLines, "\n")
 
-	jsonBytes, err := json.Marshal(sseEvent)
-	if err != nil {
-		t.Fatalf("Failed to marshal SSE event: %v", err)
+	if !strings.Contains(ssePayload, "event: datastar-patch-elements") {
+		t.Error("SSE event must contain datastar-patch-elements event")
 	}
-
-	var parsed map[string]interface{}
-	if err := json.Unmarshal(jsonBytes, &parsed); err != nil {
-		t.Fatalf("Failed to parse SSE event: %v", err)
+	if !strings.Contains(ssePayload, "data: selector") {
+		t.Error("SSE event must include selector data line")
 	}
-
-	// Verify required fields
-	if parsed["action"] == nil {
-		t.Error("SSE event must contain 'action' field")
+	if !strings.Contains(ssePayload, "data: mode ") {
+		t.Error("SSE event must include mode data line")
 	}
-	if parsed["record"] == nil {
-		t.Error("SSE event must contain 'record' field")
-	}
-	if parsed["payload"] == nil {
-		t.Error("SSE event must contain 'payload' field")
-	}
-
-	// Verify action types
-	validActions := map[string]bool{"create": true, "update": true, "delete": true}
-	if !validActions[parsed["action"].(string)] {
-		t.Errorf("Invalid action type: %s", parsed["action"])
+	if !strings.Contains(ssePayload, "data: elements ") {
+		t.Error("SSE event must include elements data line")
 	}
 }
 
 // TestDatastarSSEEventFormat tests SSE event format matching Datastar expectations
 func TestDatastarSSEEventFormat(t *testing.T) {
-	// Simulate Datastar-compatible SSE event data
-	eventData := map[string]interface{}{
-		"action":     "update",
-		"record":     map[string]string{"id": "test123", "title": "Test Post"},
-		"collection": "posts",
-	}
+	sseFormat := strings.Join([]string{
+		"event: datastar-patch-elements",
+		"data: selector tbody",
+		"data: mode prepend",
+		"data: elements <tr data-id=\"test123\"><td>Test</td></tr>",
+		"",
+		"",
+	}, "\n")
 
-	jsonData, err := json.Marshal(eventData)
-	if err != nil {
-		t.Fatalf("Failed to marshal event data: %v", err)
-	}
-
-	// SSE format should be:
-	// event: message
-	// data: <json>
-	sseFormat := "event: message\ndata: " + string(jsonData) + "\n\n"
-
-	if !strings.HasPrefix(sseFormat, "event: message\n") {
-		t.Error("SSE format must start with 'event: message'")
+	if !strings.HasPrefix(sseFormat, "event: datastar-patch-elements\n") {
+		t.Error("SSE format must start with 'event: datastar-patch-elements'")
 	}
 	if !strings.Contains(sseFormat, "\ndata: ") {
 		t.Error("SSE format must contain 'data:' after event")

@@ -444,6 +444,25 @@ func serveSSE(re *core.RequestEvent, app *pocketbase.PocketBase, opts Options) e
 		return len(records) > 0, nil
 	}
 
+	formatElementsLines := func(html string) []string {
+		normalized := strings.ReplaceAll(html, "\r\n", "\n")
+		lines := strings.Split(normalized, "\n")
+		out := make([]string, 0, len(lines))
+		for _, line := range lines {
+			out = append(out, "elements "+line)
+		}
+		return out
+	}
+
+	writeSSE := func(eventName string, dataLines []string) {
+		_, _ = fmt.Fprintf(re.Response, "event: %s\n", eventName)
+		for _, line := range dataLines {
+			_, _ = fmt.Fprintf(re.Response, "data: %s\n", line)
+		}
+		_, _ = fmt.Fprint(re.Response, "\n")
+		re.Response.(http.Flusher).Flush()
+	}
+
 	// Set SSE headers
 	re.Response.Header().Set("Content-Type", "text/event-stream")
 	re.Response.Header().Set("Cache-Control", "no-cache")
@@ -544,29 +563,34 @@ func serveSSE(re *core.RequestEvent, app *pocketbase.PocketBase, opts Options) e
 				}
 			}
 
-			recordData := make(map[string]interface{})
-			recordData["id"] = event.Record.Id
-			for _, field := range collection.Fields {
-				name := field.GetName()
-				if name != "id" && name != "created" && name != "updated" {
-					recordData[name] = event.Record.Get(name)
+			selector := `tr[data-id="` + event.Record.Id + `"]`
+
+			if event.Action == "delete" {
+				writeSSE("datastar-patch-elements", []string{
+					"selector " + selector,
+					"mode remove",
+				})
+				continue
+			}
+
+			rowHTML := render.TableRowHTML(event.Record, columns)
+
+			if event.Action == "create" {
+				lines := []string{
+					"selector tbody",
+					"mode prepend",
 				}
+				lines = append(lines, formatElementsLines(rowHTML)...)
+				writeSSE("datastar-patch-elements", lines)
+				continue
 			}
 
-			sseEvent := map[string]interface{}{
-				"action":     event.Action,
-				"record":     recordData,
-				"collection": collectionName,
-				"payload":    "datastar",
+			lines := []string{
+				"selector " + selector,
+				"mode outer",
 			}
-			if event.Action != "delete" {
-				sseEvent["rowHtml"] = render.TableRowHTML(event.Record, columns)
-			}
-			eventJson, _ := json.Marshal(sseEvent)
-
-			// Write SSE event in Datastar-compatible format
-			_, _ = fmt.Fprintf(re.Response, "event: %s\ndata: %s\n\n", collectionName+"/*", eventJson)
-			re.Response.(http.Flusher).Flush()
+			lines = append(lines, formatElementsLines(rowHTML)...)
+			writeSSE("datastar-patch-elements", lines)
 		}
 	}
 }

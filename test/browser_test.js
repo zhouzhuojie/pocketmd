@@ -251,14 +251,14 @@ async function runRealtimeTests(page, token) {
   await page.waitForTimeout(3000);
 
   // Check live indicator
-  const liveActive = await page.evaluate(() => {
+  const hasSseAttr = await page.evaluate(() => {
     const el = document.getElementById('live-indicator');
-    return el ? el.classList.contains('active') : false;
+    return el ? el.hasAttribute('data-sse') : false;
   });
-  console.log(`   Live indicator active: ${liveActive}`);
+  console.log(`   Live indicator has data-sse: ${hasSseAttr}`);
 
-  if (!liveActive) {
-    console.log('WARNING: Live indicator not active - SSE may not be connected');
+  if (!hasSseAttr) {
+    console.log('WARNING: data-sse attribute missing - SSE may not be configured');
   }
 
   // Get initial table state
@@ -340,13 +340,13 @@ async function runRealtimeTests(page, token) {
 
   // Summary
   console.log('\n=== SUMMARY ===');
-  console.log(`Live indicator active: ${liveActive ? 'YES' : 'NO'}`);
+  console.log(`Live indicator has data-sse: ${hasSseAttr ? 'YES' : 'NO'}`);
   console.log(`Record appeared after CREATE: ${recordInTable ? 'YES' : 'NO'}`);
   console.log(`Non-matching record stayed hidden: ${!nonMatchingInTable ? 'YES' : 'NO'}`);
   console.log(`Title updated after UPDATE: ${titleInTable?.includes('E2E UPDATED') ? 'YES' : 'PARTIAL/NO'}`);
   console.log(`Record removed after DELETE: ${!recordStillInTable ? 'YES' : 'NO'}`);
 
-  const success = liveActive && recordInTable && !nonMatchingInTable && titleInTable?.includes('E2E UPDATED') && !recordStillInTable;
+  const success = hasSseAttr && recordInTable && !nonMatchingInTable && titleInTable?.includes('E2E UPDATED') && !recordStillInTable;
   console.log(`\n=== TEST ${success ? 'PASSED' : 'FAILED'} ===`);
 
   return success;

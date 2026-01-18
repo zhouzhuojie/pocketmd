@@ -296,8 +296,8 @@ func TestStaticJS(t *testing.T) {
 	if contentType != "application/javascript; charset=utf-8" {
 		t.Errorf("Expected JS content type, got: %s", contentType)
 	}
-	if !strings.Contains(content, "handleRealtimeUpdate") {
-		t.Error("Expected handleRealtimeUpdate function for Datastar SSE")
+	if !strings.Contains(content, "window.searchTable") {
+		t.Error("Expected searchTable helper in table.js")
 	}
 }
 
@@ -718,9 +718,9 @@ func TestDatastarSSEContainer(t *testing.T) {
 	doc := parseHTML(t, html)
 
 	// Container for SSE events should exist
-	sseContainer := doc.Find("[data-sse], [data-sse-closer]")
+	sseContainer := doc.Find("[data-sse]")
 	if sseContainer.Length() == 0 {
-		t.Error("Expected data-sse or data-sse-closer attribute for real-time updates")
+		t.Error("Expected data-sse attribute for real-time updates")
 	}
 }
 

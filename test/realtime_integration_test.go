@@ -187,15 +187,10 @@ func TestRealtimeRecordOperations(t *testing.T) {
 	time.Sleep(2 * time.Second)
 
 	t.Log("\n=== All API operations completed ===")
-	t.Log("Check browser console for SSE event logs")
 	t.Log("For manual verification:")
 	t.Log("  1. Open http://localhost:8090/pocketmd/posts in browser")
-	t.Log("  2. Open browser console (F12)")
-	t.Log("  3. You should see 'SSE: Connected successfully'")
-	t.Log("  4. When records are modified via API, you should see SSE events like:")
-	t.Log("     - 'SSE: Received posts/* event: {\"action\":\"create\",...}'")
-	t.Log("     - 'Datastar SSE update: {\"action\":\"create\",...}'")
-	t.Log("  5. The table should update in real-time without page refresh")
+	t.Log("  2. When records are modified via API, the table should update in real-time")
+	t.Log("     (Datastar SSE patches update the DOM without page refresh)")
 }
 
 // TestRealtimeSSEConnection tests that the SSE endpoint is accessible
