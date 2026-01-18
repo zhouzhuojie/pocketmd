@@ -1,9 +1,12 @@
 package pocketmd
 
 import (
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/pocketbase/pocketbase"
 	"github.com/pocketbase/pocketbase/core"
@@ -25,6 +28,15 @@ func registerRoutes(e *core.ServeEvent, app *pocketbase.PocketBase, opts Options
 	// Static assets
 	e.Router.GET(prefix+"/static/{file}", func(re *core.RequestEvent) error {
 		return serveStatic(re)
+	})
+
+	// SSE endpoint for Datastar real-time updates
+	e.Router.GET(prefix+"/api/realtime", func(re *core.RequestEvent) error {
+		return serveSSE(re, app, opts)
+	})
+	// HTML row partial for Datastar-driven realtime updates
+	e.Router.GET(prefix+"/api/row/{collection}/{id}", func(re *core.RequestEvent) error {
+		return serveRow(re, app, opts)
 	})
 
 	// Collection view
@@ -301,6 +313,41 @@ func serveSingleRecord(re *core.RequestEvent, app *pocketbase.PocketBase, opts O
 	return re.String(http.StatusOK, md)
 }
 
+func serveRow(re *core.RequestEvent, app *pocketbase.PocketBase, opts Options) error {
+	collectionName := re.Request.PathValue("collection")
+	recordId := re.Request.PathValue("id")
+
+	collection, err := app.FindCollectionByNameOrId(collectionName)
+	if err != nil {
+		return re.NotFoundError("Collection not found", err)
+	}
+
+	// Check collection whitelist
+	if !isCollectionAllowed(collection.Name, opts.Collections) {
+		return re.ForbiddenError("Collection not allowed", nil)
+	}
+
+	record, err := app.FindRecordById(collectionName, recordId)
+	if err != nil {
+		return re.NotFoundError("Record not found", err)
+	}
+
+	requestInfo, err := re.RequestInfo()
+	if err != nil {
+		return re.BadRequestError("Invalid request", err)
+	}
+
+	canAccess, _ := app.CanAccessRecord(record, requestInfo, collection.ListRule)
+	if !canAccess {
+		return re.ForbiddenError("Access denied", nil)
+	}
+
+	columns := getColumnsForCollection(collection, opts)
+	html := render.TableRowHTML(record, columns)
+	re.Response.Header().Set("Content-Type", "text/html; charset=utf-8")
+	return re.String(http.StatusOK, html)
+}
+
 func serveStatic(re *core.RequestEvent) error {
 	file := re.Request.PathValue("file")
 
@@ -365,4 +412,136 @@ func buildFilterExpr(search, filter string, collection *core.Collection) string 
 	}
 
 	return strings.Join(parts, " && ")
+}
+
+// serveSSE handles Server-Sent Events for Datastar real-time updates
+func serveSSE(re *core.RequestEvent, app *pocketbase.PocketBase, opts Options) error {
+	collectionName := re.Request.URL.Query().Get("collection")
+	if collectionName == "" {
+		return re.String(http.StatusBadRequest, "collection parameter required")
+	}
+
+	collection, err := app.FindCollectionByNameOrId(collectionName)
+	if err != nil {
+		return re.NotFoundError("Collection not found", err)
+	}
+
+	// Check collection whitelist
+	if !isCollectionAllowed(collection.Name, opts.Collections) {
+		return re.ForbiddenError("Collection not allowed", nil)
+	}
+
+	requestInfo, err := re.RequestInfo()
+	if err != nil {
+		return re.BadRequestError("Invalid request", err)
+	}
+	if collection.ListRule == nil && !requestInfo.HasSuperuserAuth() {
+		return re.ForbiddenError("Access denied", nil)
+	}
+
+	// Set SSE headers
+	re.Response.Header().Set("Content-Type", "text/event-stream")
+	re.Response.Header().Set("Cache-Control", "no-cache")
+	re.Response.Header().Set("Connection", "keep-alive")
+	re.Response.Header().Set("Access-Control-Allow-Origin", "*")
+
+	// Create a channel to receive realtime events from PocketBase
+	type RecordEvent struct {
+		Action string
+		Record *core.Record
+	}
+	events := make(chan RecordEvent, 100)
+
+	enqueueEvent := func(action string, record *core.Record) {
+		if record == nil {
+			return
+		}
+		select {
+		case events <- RecordEvent{Action: action, Record: record}:
+		default:
+			// Drop if the client can't keep up to avoid blocking writes.
+		}
+	}
+
+	hookTags := []string{collection.Name, collection.Id}
+	unsubCreate := app.OnRecordCreateRequest(hookTags...).BindFunc(func(e *core.RecordRequestEvent) error {
+		if err := e.Next(); err != nil {
+			return err
+		}
+		if canAccess, _ := app.CanAccessRecord(e.Record, requestInfo, collection.ListRule); canAccess {
+			enqueueEvent("create", e.Record)
+		}
+		return nil
+	})
+
+	unsubUpdate := app.OnRecordUpdateRequest(hookTags...).BindFunc(func(e *core.RecordRequestEvent) error {
+		if err := e.Next(); err != nil {
+			return err
+		}
+		if canAccess, _ := app.CanAccessRecord(e.Record, requestInfo, collection.ListRule); canAccess {
+			enqueueEvent("update", e.Record)
+		}
+		return nil
+	})
+
+	unsubDelete := app.OnRecordDeleteRequest(hookTags...).BindFunc(func(e *core.RecordRequestEvent) error {
+		if err := e.Next(); err != nil {
+			return err
+		}
+		if canAccess, _ := app.CanAccessRecord(e.Record, requestInfo, collection.ListRule); canAccess {
+			enqueueEvent("delete", e.Record)
+		}
+		return nil
+	})
+
+	// Cleanup handlers when connection closes
+	defer func() {
+		app.OnRecordCreateRequest().Unbind(unsubCreate)
+		app.OnRecordUpdateRequest().Unbind(unsubUpdate)
+		app.OnRecordDeleteRequest().Unbind(unsubDelete)
+	}()
+
+	// Send initial connection event with Datastar format
+	clientId := fmt.Sprintf("datastar-%d", time.Now().UnixNano())
+	connectEvent := map[string]interface{}{
+		"clientId":   clientId,
+		"collection": collectionName,
+		"payload":    "datastar",
+	}
+	connectJson, _ := json.Marshal(connectEvent)
+	_, _ = fmt.Fprintf(re.Response, "event: PB_CONNECT\ndata: %s\n\n", connectJson)
+	re.Response.(http.Flusher).Flush()
+
+	// Keep connection open and send events
+	ctx := re.Request.Context()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case event, ok := <-events:
+			if !ok {
+				return nil
+			}
+			recordData := make(map[string]interface{})
+			recordData["id"] = event.Record.Id
+			for _, field := range collection.Fields {
+				name := field.GetName()
+				if name != "id" && name != "created" && name != "updated" {
+					recordData[name] = event.Record.Get(name)
+				}
+			}
+
+			sseEvent := map[string]interface{}{
+				"action":     event.Action,
+				"record":     recordData,
+				"collection": collectionName,
+				"payload":    "datastar",
+			}
+			eventJson, _ := json.Marshal(sseEvent)
+
+			// Write SSE event in Datastar-compatible format
+			_, _ = fmt.Fprintf(re.Response, "event: %s\ndata: %s\n\n", collectionName+"/*", eventJson)
+			re.Response.(http.Flusher).Flush()
+		}
+	}
 }

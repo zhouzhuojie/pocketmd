@@ -24,9 +24,23 @@ templ SortIcon(direction string) {
 
 // Inline copy button for ID column - replaces dropdown with simple copy symbol
 templ InlineCopyButton(recordId string) {
-	<button class="inline-copy-btn" data-id={ recordId } title="Copy MD/JSON" data-on:click={ fmt.Sprintf("copyId('%s')", recordId) }>
+	<button class="inline-copy-btn" data-id={ recordId } title="Copy MD/JSON" data-on:click={ fmt.Sprintf("openRecordPanel('%s')", recordId) }>
 		<span class="copy-symbol">⧉</span>
 	</button>
+}
+
+templ TableRow(record *core.Record, columns []string) {
+	<tr data-id={ record.Id } data-merge="id">
+		<td data-col="id" class="id-cell">
+			<span class="id-value">{ record.Id }</span>
+			@InlineCopyButton(record.Id)
+		</td>
+		for _, col := range columns {
+			if col != "id" {
+				<td data-col={ col } data-merge={ col }>@FormatValueWithCopy(record, col)</td>
+			}
+		}
+	</tr>
 }
 
 // Filter Syntax Guide
@@ -110,7 +124,7 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 		}
 		<meta property="og:type" content="website"/>
 		<link rel="stylesheet" href={ prefix + "/static/" + assetName("style.css") }/>
-		<script src="https://cdn.jsdelivr.net/npm/@star-federation/datastar@0.7.6/datastar.js"></script>
+		<script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@1.0.0-RC.7/bundles/datastar.js"></script>
 		if customCSS != "" {
 			<style>
 				{ customCSS }
@@ -123,7 +137,8 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 	<body>
 		<div class="app-container" 
 			data-store={ fmt.Sprintf(`{collection: "%s", search: "%s", filter: "%s", sort: "%s", perPage: %d, page: %d}`, collection, params.Search, params.Filter, params.Sort, params.PerPage, params.Page) }
-			data-sse-closer="/api/realtime">
+			data-sse-closer={ prefix + "/api/realtime" }
+			data-row-endpoint={ fmt.Sprintf("%s/api/row/%s", prefix, collection) }>
 			<header class="app-header">
 				<div class="brand">
 					<h1>
@@ -138,7 +153,8 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 							<span class="prefix">/</span>
 							<input type="text" id="global-search" class="bare-input" placeholder="search..." 
 								value={ params.Search } autocomplete="off" 
-								data-on:input="searchTable($event.target.value)"
+								data-model="search"
+								data-on:keydown.enter="searchTable($search)"
 							/>
 							if params.Search != "" {
 								<button id="search-clear" class="clear-btn" data-on:click="clearSearch()">×</button>
@@ -147,9 +163,12 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 
 						<div class="input-group filter-group">
 							<span class="prefix">∇</span>
-							<input type="text" id="filter-input" class="bare-input" placeholder="filter expr..." value={ params.Filter } autocomplete="off" class={ templ.KV("input-error", params.Error != "") } />
+							<input type="text" id="filter-input" class="bare-input" placeholder="filter expr..." value={ params.Filter } autocomplete="off" class={ templ.KV("input-error", params.Error != "") } 
+								data-model="filter"
+								data-on:keydown.enter="filterTable($filter)"
+							/>
 							if params.Filter != "" {
-								<button id="filter-clear" class="clear-btn">×</button>
+								<button id="filter-clear" class="clear-btn" data-on:click="filterTable('')">×</button>
 							}
 							if params.Error != "" {
 								<span class="error-badge">!</span>
@@ -160,14 +179,14 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 					</div>
 
 					<div class="pagination-container">
-						<select id="per-page-select" class="select-input" data-on:change="changePerPage($event.target.value)">
+						<select id="per-page-select" class="select-input">
 							for _, n := range []int{50, 100, 200, 500} {
 								<option value={ fmt.Sprintf("%d", n) } selected?={ params.PerPage == n }>{ fmt.Sprintf("%d", n) }</option>
 							}
 						</select>
 						<div class="pagination-controls">
 							<button class="btn" id="prev-btn" disabled?={ params.Page <= 1 } data-on:click="prevPage()">&lt;</button>
-							<span class="page-info" data-text="page">{ fmt.Sprintf("%d", params.Page) }</span>
+							<span class="page-info">{ fmt.Sprintf("%d", params.Page) }</span>
 							<button class="btn" id="next-btn" data-on:click="nextPage()">&gt;</button>
 						</div>
 						<button class="btn" id="copy-curl-btn" title="Copy cURL command for markdown output">cURL</button>
@@ -207,17 +226,7 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 					</thead>
 					<tbody>
 						for _, record := range records {
-							<tr data-id={ record.Id }>
-								<td data-col="id" class="id-cell">
-									<span class="id-value">{ record.Id }</span>
-									@InlineCopyButton(record.Id)
-								</td>
-								for _, col := range columns {
-									if col != "id" {
-										<td data-col={ col }>@FormatValueWithCopy(record, col)</td>
-									}
-								}
-							</tr>
+							@TableRow(record, columns)
 						}
 					</tbody>
 				</table>
@@ -227,7 +236,7 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 				<div style="display: flex; align-items: center;">
 					<div class="live-status" id="live-indicator" 
 						title="Live streaming realtime data"
-						data-sse={ fmt.Sprintf("once|/api/realtime?collection=%s", collection) }
+						data-sse={ fmt.Sprintf("%s/api/realtime?collection=%s", prefix, collection) }
 						data-on:sse-message="handleRealtimeUpdate($event.detail)">
 						<span class="live-dot"></span>
 						<span class="live-text">LIVE</span>

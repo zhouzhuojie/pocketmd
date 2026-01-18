@@ -4,10 +4,9 @@ package render
 
 // Static asset filenames with content hashes for cache busting.
 const (
-	StyleHash     = "style.3748d584f25c9f5e.css"
-	TableJSHash   = "table.60d3cedac0e724a4.js"
-	TanstackHash  = "tanstack-table.esm.611d637e1af96e21.js"
-	DatastarHash  = "datastar.abc123def456.js" // Placeholder, will be updated on first gen
+	StyleHash    = "style.3748d584f25c9f5e.css"
+	TableJSHash  = "table.4051db85142ae090.js"
+	TanstackHash = "tanstack-table.esm.611d637e1af96e21.js"
 )
 
 func assetName(filename string) string {
@@ -18,8 +17,6 @@ func assetName(filename string) string {
 		return TableJSHash
 	case "tanstack-table.esm.js":
 		return TanstackHash
-	case "datastar.js":
-		return DatastarHash
 	default:
 		return filename
 	}

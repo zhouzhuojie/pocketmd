@@ -31,6 +31,17 @@ func TablePage(collection string, records []*core.Record, columns []string, pref
 	return sb.String()
 }
 
+// TableRowHTML renders a single table row as HTML for realtime updates.
+func TableRowHTML(record *core.Record, columns []string) string {
+	component := TableRow(record, columns)
+
+	var sb strings.Builder
+	if err := component.Render(context.Background(), &sb); err != nil {
+		return "Error rendering template: " + err.Error()
+	}
+	return sb.String()
+}
+
 // LandingPage generates a simple landing page listing collections using Templ.
 func LandingPage(collections []string, prefix string) string {
 	component := LandingView(collections, prefix)

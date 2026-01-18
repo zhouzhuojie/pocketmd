@@ -295,8 +295,11 @@ func TestStaticJS(t *testing.T) {
 	if contentType != "application/javascript; charset=utf-8" {
 		t.Errorf("Expected JS content type, got: %s", contentType)
 	}
-	if !strings.Contains(content, "updatePagination") {
-		t.Error("Expected updatePagination function")
+	if !strings.Contains(content, "handleRealtimeUpdate") {
+		t.Error("Expected handleRealtimeUpdate function for Datastar SSE")
+	}
+	if !strings.Contains(content, "fetchRowHtml") {
+		t.Error("Expected fetchRowHtml function for server-rendered realtime updates")
 	}
 }
 
@@ -633,7 +636,7 @@ func TestDatastarCopyButtonWithDataOnClick(t *testing.T) {
 	// Create mock records with ID field
 	collection := core.NewBaseCollection("posts")
 	collection.Fields.Add(&core.TextField{Name: "title"})
-	
+
 	records := []*core.Record{
 		core.NewRecord(collection),
 	}
@@ -665,14 +668,18 @@ func TestDatastarSearchWithDataOnInput(t *testing.T) {
 	html := render.TablePage("posts", nil, []string{"id", "title"}, "/pocketmd", "", render.ServerParams{}, nil, render.SEOData{})
 	doc := parseHTML(t, html)
 
-	// Search input should have data-on:input or data-on:keyup
+	// Search input should have data-model (Datastar binding) or data-on:input/data-on:keyup
 	searchInput := doc.Find("#global-search")
 	if searchInput.Length() == 0 {
 		t.Error("Expected global search input")
 	}
 
+	hasDatastarBinding := false
 	hasDatastarEvent := false
 	searchInput.Each(func(i int, s *goquery.Selection) {
+		if _, exists := s.Attr("data-model"); exists {
+			hasDatastarBinding = true
+		}
 		if _, exists := s.Attr("data-on:input"); exists {
 			hasDatastarEvent = true
 		}
@@ -681,8 +688,8 @@ func TestDatastarSearchWithDataOnInput(t *testing.T) {
 		}
 	})
 
-	if !hasDatastarEvent {
-		t.Error("Expected search input to have data-on:input or data-on:keyup for Datastar")
+	if !hasDatastarBinding && !hasDatastarEvent {
+		t.Error("Expected search input to have data-model, data-on:input, or data-on:keyup for Datastar")
 	}
 }
 

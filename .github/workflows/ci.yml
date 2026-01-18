@@ -1,32 +1,29 @@
 name: CI
 
 on:
-  push:
-    branches: [ main ]
   pull_request:
-    branches: [ main ]
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-
-      - name: Setup Go
-        uses: actions/setup-go@v5
+      - uses: actions/setup-node@v4
         with:
-          go-version-file: 'go.mod'
-          cache: true
-
-      - name: Install mise
-        uses: jdx/mise-action@v2
+          node-version: "22"
+      - uses: jdx/mise-action@v2
         with:
-          cache: true
-        env:
-          MISE_GO_VERSION: system
-
-
+          install: true
       - name: Run tests
         run: mise run test
-        env:
-          MISE_GO_VERSION: system
