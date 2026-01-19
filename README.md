@@ -1,9 +1,9 @@
 # PocketMD
 
-**PocketMD** is a dual-mode interface for PocketBase: **HTML tables for humans**, **Markdown for AI agents**.
+PocketMD is a dual-mode interface for PocketBase: HTML tables for humans and Markdown for AI agents.
 
 > [!NOTE]
-> **Why?** LLMs read Markdown tables 3x faster (fewer tokens) than JSON. PocketMD serves raw Markdown to agents via content negotiation while providing a zero-JS, TUI-style interface for humans.
+> Why? Markdown tables take fewer tokens than JSON. PocketMD uses content negotiation to serve raw Markdown to agents while keeping a zero-JS, TUI-style interface for humans.
 
 <p align="center">
   <img src="docs/screenshots/landing.png" width="80%" />
@@ -13,8 +13,8 @@
 
 ## Integration
 
-1. **Install**: `go get github.com/zhouzhuojie/pocketmd`
-2. **Register**: Add to your `main.go`.
+1. Install: `go get github.com/zhouzhuojie/pocketmd`
+2. Register it in `main.go`.
 
 ```go
 package main
@@ -40,11 +40,11 @@ func main() {
 }
 ```
 
-## AI Agent Usage
+## AI agent usage
 
-PocketMD allows agents to negotiate content type for optimal context window usage.
+Agents can negotiate content type to keep context use low.
 
-### 1. Markdown (Optimized)
+### 1. Markdown (optimized)
 **Request**:
 ```bash
 curl -H "Accept: text/markdown" http://localhost:8090/pocketmd/posts
@@ -56,7 +56,7 @@ curl -H "Accept: text/markdown" http://localhost:8090/pocketmd/posts
 | rec_123 | Hello World | 150   |
 ```
 
-### 2. JSON (Standard)
+### 2. JSON (standard)
 **Request**:
 ```bash
 curl -H "Accept: application/json" http://localhost:8090/pocketmd/posts
@@ -72,28 +72,28 @@ curl -H "Accept: application/json" http://localhost:8090/pocketmd/posts
 }
 ```
 
-### Efficiency Comparison (50 Records)
+### Efficiency comparison (50 records)
 | Format | Structure | Tokens (approx) | Savings |
 |--------|-----------|-----------------|------------|
-| **Markdown** | Headers once + pipe separators | **~800** | ✅ **3x Savings** |
-| **JSON** | Repeated keys + braces/quotes | ~2,500 | ❌ Verbose |
+| Markdown | Headers once + pipe separators | ~800 | About 3x fewer tokens |
+| JSON | Repeated keys + braces/quotes | ~2,500 | Verbose |
 
-## Human Features
+## Human features
 
-- **TUI Aesthetic**: High-contrast, keyboard-friendly (vim-style `j`/`k` nav).
-- **Zero-Build Runtime**: Pure Go for the app; Node is only needed for optional Playwright E2E tests.
-- **Power Filters**: Supports full PocketBase syntax (e.g., `views > 100 && active = true`).
-- **Live Preview**: Inspect JSON/Markdown via the side panel.
+- TUI aesthetic with high contrast and keyboard navigation (`j`/`k`).
+- Zero-build runtime. The app is pure Go; Node is only needed for optional Playwright E2E tests.
+- Full PocketBase filter syntax (for example, `views > 100 && active = true`).
+- Side panel to inspect JSON/Markdown.
 
-## Performance & Security
+## Performance and security
 
-- **Lean payloads**: Markdown responses reduce tokens and bandwidth for agents.
-- **Server-rendered HTML**: Keeps the UI deterministic and easy to reason about under load.
-- **Native access control**: List/view rules are respected across HTML, JSON, Markdown, and realtime updates; unauthorized records never reach the browser.
+- Markdown responses cut tokens and bandwidth for agents.
+- Server-rendered HTML keeps the UI deterministic under load.
+- Native access control is respected across HTML, JSON, Markdown, and realtime updates; unauthorized records never reach the browser.
 
-## Implementation Notes
+## Implementation notes
 
-PocketMD uses minimal client-side enhancements to keep the UI reactive. Datastar provides the lightweight hypermedia hooks that keep page updates fast without introducing a heavy frontend stack.
+PocketMD uses minimal client-side enhancements to keep the UI reactive. Datastar provides lightweight hypermedia hooks for fast updates without a heavy frontend stack.
 
 ## Development
 
@@ -101,7 +101,7 @@ Prerequisites: [mise](https://mise.jdx.dev).
 
 ```bash
 mise install      # Install dependencies
-mise run dev      # Start dev server w/ file watcher (http://localhost:8090/pocketmd)
+mise run dev      # Start dev server with file watcher (http://localhost:8090/pocketmd)
 mise run codegen  # Regenerate templates/assets
 mise run e2e      # Run Playwright E2E (uses ./test package.json)
 mise run test     # Run unit tests + E2E (starts its own dev server)
