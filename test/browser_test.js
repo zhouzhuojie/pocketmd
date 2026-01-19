@@ -190,12 +190,24 @@ async function runSmokeTests(page, consoleMessages, consoleErrors) {
 
   // Test 11: Change per-page
   console.log('\n11. Testing per-page change...');
-  await page.selectOption('#per-page-select', '100');
+  const perPageChange = page.selectOption('#per-page-select', '100');
+  try {
+    await Promise.all([
+      page.waitForURL(/per_page=100/, { waitUntil: 'load' }),
+      perPageChange,
+    ]);
+  } catch (error) {
+    await perPageChange;
+  }
   await page.waitForLoadState('load');
+  await page.waitForFunction(() => {
+    const select = document.querySelector('#per-page-select');
+    return select && select.value === '100';
+  });
   const newPerPageValue = await page.inputValue('#per-page-select');
   console.log(`   Per-page after change: ${newPerPageValue}`);
-  const rows = await page.$$('tbody tr');
-  console.log(`   Row count after per-page change: ${rows.length}`);
+  const rows = await page.locator('tbody tr').count();
+  console.log(`   Row count after per-page change: ${rows}`);
 
   // Test 12: Check for inline copy buttons
   console.log('\n12. Checking inline copy buttons...');
