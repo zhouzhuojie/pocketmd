@@ -2,6 +2,8 @@ package render
 
 import (
 	"context"
+	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/pocketbase/pocketbase/core"
@@ -29,6 +31,38 @@ func TablePage(collection string, records []*core.Record, columns []string, pref
 		return "Error rendering template: " + err.Error()
 	}
 	return sb.String()
+}
+
+// TableRowHTML renders a single table row as HTML for realtime updates.
+func TableRowHTML(record *core.Record, columns []string) string {
+	component := TableRow(record, columns)
+
+	var sb strings.Builder
+	if err := component.Render(context.Background(), &sb); err != nil {
+		return "Error rendering template: " + err.Error()
+	}
+	return sb.String()
+}
+
+func sseURL(prefix, collection string, params ServerParams) string {
+	values := url.Values{}
+	values.Set("collection", collection)
+	if params.Search != "" {
+		values.Set("search", params.Search)
+	}
+	if params.Filter != "" {
+		values.Set("filter", params.Filter)
+	}
+	if params.Sort != "" {
+		values.Set("sort", params.Sort)
+	}
+	if params.Page > 1 {
+		values.Set("page", strconv.Itoa(params.Page))
+	}
+	if params.PerPage > 0 && params.PerPage != 50 {
+		values.Set("per_page", strconv.Itoa(params.PerPage))
+	}
+	return prefix + "/api/realtime?" + values.Encode()
 }
 
 // LandingPage generates a simple landing page listing collections using Templ.

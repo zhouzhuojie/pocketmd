@@ -81,9 +81,19 @@ curl -H "Accept: application/json" http://localhost:8090/pocketmd/posts
 ## Human Features
 
 - **TUI Aesthetic**: High-contrast, keyboard-friendly (vim-style `j`/`k` nav).
-- **Zero-Build**: Pure Go, no Node.js/npm required.
+- **Zero-Build Runtime**: Pure Go for the app; Node is only needed for optional Playwright E2E tests.
 - **Power Filters**: Supports full PocketBase syntax (e.g., `views > 100 && active = true`).
 - **Live Preview**: Inspect JSON/Markdown via the side panel.
+
+## Performance & Security
+
+- **Lean payloads**: Markdown responses reduce tokens and bandwidth for agents.
+- **Server-rendered HTML**: Keeps the UI deterministic and easy to reason about under load.
+- **Native access control**: List/view rules are respected across HTML, JSON, Markdown, and realtime updates; unauthorized records never reach the browser.
+
+## Implementation Notes
+
+PocketMD uses minimal client-side enhancements to keep the UI reactive. Datastar provides the lightweight hypermedia hooks that keep page updates fast without introducing a heavy frontend stack.
 
 ## Development
 
@@ -93,7 +103,8 @@ Prerequisites: [mise](https://mise.jdx.dev).
 mise install      # Install dependencies
 mise run dev      # Start dev server (http://localhost:8090/pocketmd)
 mise run codegen  # Regenerate templates/assets
-mise run test     # Run tests
+mise run e2e      # Run Playwright E2E (npx, no package.json)
+mise run test     # Run unit tests + E2E (starts its own dev server)
 ```
 
 ## License

@@ -24,9 +24,23 @@ templ SortIcon(direction string) {
 
 // Inline copy button for ID column - replaces dropdown with simple copy symbol
 templ InlineCopyButton(recordId string) {
-	<button class="inline-copy-btn" data-id={ recordId } title="Copy MD/JSON">
+	<button class="inline-copy-btn" data-id={ recordId } title="Copy MD/JSON" data-on:click={ fmt.Sprintf("openRecordPanel('%s')", recordId) }>
 		<span class="copy-symbol">⧉</span>
 	</button>
+}
+
+templ TableRow(record *core.Record, columns []string) {
+	<tr data-id={ record.Id } data-merge="id">
+		<td data-col="id" class="id-cell">
+			<span class="id-value">{ record.Id }</span>
+			@InlineCopyButton(record.Id)
+		</td>
+		for _, col := range columns {
+			if col != "id" {
+				<td data-col={ col } data-merge={ col }>@FormatValueWithCopy(record, col)</td>
+			}
+		}
+	</tr>
 }
 
 // Filter Syntax Guide
@@ -110,6 +124,7 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 		}
 		<meta property="og:type" content="website"/>
 		<link rel="stylesheet" href={ prefix + "/static/" + assetName("style.css") }/>
+		<script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@1.0.0-RC.7/bundles/datastar.js"></script>
 		if customCSS != "" {
 			<style>
 				{ customCSS }
@@ -120,7 +135,8 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 		}
 	</head>
 	<body>
-		<div class="app-container">
+		<div class="app-container" 
+			data-store={ fmt.Sprintf(`{collection: "%s", search: "%s", filter: "%s", sort: "%s", perPage: %d, page: %d}`, collection, params.Search, params.Filter, params.Sort, params.PerPage, params.Page) }>
 			<header class="app-header">
 				<div class="brand">
 					<h1>
@@ -133,17 +149,24 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 					<div class="input-bar">
 						<div class="input-group search-group">
 							<span class="prefix">/</span>
-							<input type="text" id="global-search" class="bare-input" placeholder="search..." value={ params.Search } autocomplete="off" />
+							<input type="text" id="global-search" class="bare-input" placeholder="search..." 
+								value={ params.Search } autocomplete="off" 
+								data-model="search"
+								data-on:keydown.enter="searchTable($search)"
+							/>
 							if params.Search != "" {
-								<button id="search-clear" class="clear-btn">×</button>
+								<button id="search-clear" class="clear-btn" data-on:click="clearSearch()">×</button>
 							}
 						</div>
 
 						<div class="input-group filter-group">
 							<span class="prefix">∇</span>
-							<input type="text" id="filter-input" class="bare-input" placeholder="filter expr..." value={ params.Filter } autocomplete="off" class={ templ.KV("input-error", params.Error != "") } />
+							<input type="text" id="filter-input" class="bare-input" placeholder="filter expr..." value={ params.Filter } autocomplete="off" class={ templ.KV("input-error", params.Error != "") } 
+								data-model="filter"
+								data-on:keydown.enter="filterTable($filter)"
+							/>
 							if params.Filter != "" {
-								<button id="filter-clear" class="clear-btn">×</button>
+								<button id="filter-clear" class="clear-btn" data-on:click="filterTable('')">×</button>
 							}
 							if params.Error != "" {
 								<span class="error-badge">!</span>
@@ -160,9 +183,9 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 							}
 						</select>
 						<div class="pagination-controls">
-							<button class="btn" id="prev-btn" disabled?={ params.Page <= 1 }>&lt;</button>
+							<button class="btn" id="prev-btn" disabled?={ params.Page <= 1 } data-on:click="prevPage()">&lt;</button>
 							<span class="page-info">{ fmt.Sprintf("%d", params.Page) }</span>
-							<button class="btn" id="next-btn">&gt;</button>
+							<button class="btn" id="next-btn" data-on:click="nextPage()">&gt;</button>
 						</div>
 						<button class="btn" id="copy-curl-btn" title="Copy cURL command for markdown output">cURL</button>
 					</div>
@@ -201,17 +224,7 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 					</thead>
 					<tbody>
 						for _, record := range records {
-							<tr data-id={ record.Id }>
-								<td data-col="id" class="id-cell">
-									<span class="id-value">{ record.Id }</span>
-									@InlineCopyButton(record.Id)
-								</td>
-								for _, col := range columns {
-									if col != "id" {
-										<td data-col={ col }>@FormatValueWithCopy(record, col)</td>
-									}
-								}
-							</tr>
+							@TableRow(record, columns)
 						}
 					</tbody>
 				</table>
@@ -219,7 +232,9 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 			
 			<footer class="app-footer">
 				<div style="display: flex; align-items: center;">
-					<div class="live-status" id="live-indicator" title="Live streaming realtime data">
+					<div class="live-status" id="live-indicator" 
+						title="Live streaming realtime data"
+						data-sse={ sseURL(prefix, collection, params) }>
 						<span class="live-dot"></span>
 						<span class="live-text">LIVE</span>
 					</div>
@@ -348,7 +363,7 @@ templ LandingView(collections []string, prefix string) {
 				<div class="landing-header">
 					<h1>PocketMD</h1>
 					<p>Select a collection to view</p>
-					<div class="input-group landing-search-group" style="margin-top: 1rem; border: 1px solid var(--border); padding: 5px 10px;">
+					<div class="input-group landing-search-group" style="margin-top: 1rem; border: 1px solid var(--border-main); padding: 5px 10px;">
 						<span class="prefix">/</span>
 						<input type="text" id="landing-search" class="bare-input" placeholder="filter collections..." autocomplete="off" />
 					</div>
@@ -364,7 +379,7 @@ templ LandingView(collections []string, prefix string) {
 					}
 				</ul>
 				
-				<div class="landing-curl-section" style="margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+				<div class="landing-curl-section" style="margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border-main);">
 					<div class="api-header" style="margin-bottom: 0.5rem;">
 						<span class="api-title" style="font-size: 0.9rem;">API Access</span>
 					</div>
@@ -406,7 +421,7 @@ templ LandingView(collections []string, prefix string) {
 					if (!text) return;
 					navigator.clipboard.writeText(text).then(() => {
 						const originalHtml = btn.innerHTML;
-						btn.innerHTML = '<span class="copy-symbol" style="color: var(--accent);">✓</span>';
+						btn.innerHTML = '<span class="copy-symbol" style="color: var(--color-primary);">✓</span>';
 						setTimeout(() => {
 							btn.innerHTML = originalHtml;
 						}, 1500);

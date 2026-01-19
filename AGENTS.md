@@ -35,17 +35,20 @@ pocketmd/
     ```bash
     mise run codegen
     ```
-    This runs `templ generate` followed by `go generate ./...` to update static assets.
+    This runs `templ generate` followed by `bash scripts/gen_assets.sh` to update static assets.
 3.  **Verify**:
     ```bash
     mise run dev
     ```
     Access at `http://localhost:8090/pocketmd/posts` (or similar).
 
+> [!NOTE]
+> Use `mise` for all project commands (e.g., `mise run lint`, `mise run test`) to avoid Go toolchain issues.
+
 ## Design Philosophy
 - **TUI-like**: Simple, grid-based, high contrast, monospace friendly.
 - **PocketBase Native**: Uses PB filter syntax directly.
-- **Minimal Dependencies**: Vanilla JS, no build step (except `go generate`), single CSS file.
+- **Minimal Dependencies**: Vanilla JS, no build step (except asset hashing), single CSS file.
 
 ## Filter System
 The filter input accepts PocketBase filter syntax (extended SQL-like).

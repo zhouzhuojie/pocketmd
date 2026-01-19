@@ -1,9 +1,12 @@
 package pocketmd
 
 import (
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/pocketbase/pocketbase"
 	"github.com/pocketbase/pocketbase/core"
@@ -25,6 +28,11 @@ func registerRoutes(e *core.ServeEvent, app *pocketbase.PocketBase, opts Options
 	// Static assets
 	e.Router.GET(prefix+"/static/{file}", func(re *core.RequestEvent) error {
 		return serveStatic(re)
+	})
+
+	// SSE endpoint for Datastar real-time updates
+	e.Router.GET(prefix+"/api/realtime", func(re *core.RequestEvent) error {
+		return serveSSE(re, app, opts)
 	})
 
 	// Collection view
@@ -365,4 +373,261 @@ func buildFilterExpr(search, filter string, collection *core.Collection) string 
 	}
 
 	return strings.Join(parts, " && ")
+}
+
+func isInvalidFilterErr(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := err.Error()
+	return strings.Contains(msg, "invalid filter expression") || strings.Contains(msg, "syntax error")
+}
+
+// serveSSE handles Server-Sent Events for Datastar real-time updates
+func serveSSE(re *core.RequestEvent, app *pocketbase.PocketBase, opts Options) error {
+	collectionName := re.Request.URL.Query().Get("collection")
+	if collectionName == "" {
+		return re.String(http.StatusBadRequest, "collection parameter required")
+	}
+
+	collection, err := app.FindCollectionByNameOrId(collectionName)
+	if err != nil {
+		return re.NotFoundError("Collection not found", err)
+	}
+
+	// Check collection whitelist
+	if !isCollectionAllowed(collection.Name, opts.Collections) {
+		return re.ForbiddenError("Collection not allowed", nil)
+	}
+
+	requestInfo, err := re.RequestInfo()
+	if err != nil {
+		return re.BadRequestError("Invalid request", err)
+	}
+	if collection.ListRule == nil && !requestInfo.HasSuperuserAuth() {
+		return re.ForbiddenError("Access denied", nil)
+	}
+
+	params := parseQueryParams(re)
+	filterExpr := buildFilterExpr(params.Search, params.Filter, collection)
+
+	columns := getColumnsForCollection(collection, opts)
+
+	invalidFilter := false
+	if filterExpr != "" {
+		if _, err := app.FindRecordsByFilter(collectionName, filterExpr, "", 1, 0); err != nil {
+			if isInvalidFilterErr(err) {
+				invalidFilter = true
+			} else {
+				return re.InternalServerError("Failed to validate filter", err)
+			}
+		}
+	}
+
+	recordMatchesFilter := func(recordId string) (bool, error) {
+		if filterExpr == "" {
+			return true, nil
+		}
+		if invalidFilter {
+			return false, nil
+		}
+		escapedId := strings.ReplaceAll(recordId, "'", "\\'")
+		combined := "(" + filterExpr + ") && id = '" + escapedId + "'"
+		records, err := app.FindRecordsByFilter(collectionName, combined, "", 1, 0)
+		if err != nil {
+			if isInvalidFilterErr(err) {
+				invalidFilter = true
+				return false, nil
+			}
+			return false, err
+		}
+		return len(records) > 0, nil
+	}
+
+	formatElementsLines := func(html string) []string {
+		normalized := strings.ReplaceAll(html, "\r\n", "\n")
+		lines := strings.Split(normalized, "\n")
+		out := make([]string, 0, len(lines))
+		for _, line := range lines {
+			out = append(out, "elements "+line)
+		}
+		return out
+	}
+
+	writeSSE := func(eventName string, dataLines []string) {
+		_, _ = fmt.Fprintf(re.Response, "event: %s\n", eventName)
+		for _, line := range dataLines {
+			_, _ = fmt.Fprintf(re.Response, "data: %s\n", line)
+		}
+		_, _ = fmt.Fprint(re.Response, "\n")
+		re.Response.(http.Flusher).Flush()
+	}
+
+	addClassToTag := func(html, tag, className string) string {
+		open := "<" + tag
+		var out strings.Builder
+		i := 0
+		for {
+			idx := strings.Index(html[i:], open)
+			if idx == -1 {
+				out.WriteString(html[i:])
+				break
+			}
+			idx += i
+			out.WriteString(html[i:idx])
+			end := strings.Index(html[idx:], ">")
+			if end == -1 {
+				out.WriteString(html[idx:])
+				break
+			}
+			end += idx
+			tagText := html[idx:end]
+			if strings.Contains(tagText, `class="`) {
+				tagText = strings.Replace(tagText, `class="`, `class="`+className+" ", 1)
+			} else {
+				tagText = tagText + ` class="` + className + `"`
+			}
+			out.WriteString(tagText)
+			out.WriteByte('>')
+			i = end + 1
+		}
+		return out.String()
+	}
+
+	applyRowAnimations := func(html string) string {
+		html = addClassToTag(html, "tr", "row-updated")
+		html = addClassToTag(html, "td", "cell-updated")
+		return html
+	}
+
+	// Set SSE headers
+	re.Response.Header().Set("Content-Type", "text/event-stream")
+	re.Response.Header().Set("Cache-Control", "no-cache")
+	re.Response.Header().Set("Connection", "keep-alive")
+	re.Response.Header().Set("Access-Control-Allow-Origin", "*")
+
+	// Create a channel to receive realtime events from PocketBase
+	type RecordEvent struct {
+		Action string
+		Record *core.Record
+	}
+	events := make(chan RecordEvent, 100)
+
+	enqueueEvent := func(action string, record *core.Record) {
+		if record == nil {
+			return
+		}
+		select {
+		case events <- RecordEvent{Action: action, Record: record}:
+		default:
+			// Drop if the client can't keep up to avoid blocking writes.
+		}
+	}
+
+	hookTags := []string{collection.Name, collection.Id}
+	unsubCreate := app.OnRecordCreateRequest(hookTags...).BindFunc(func(e *core.RecordRequestEvent) error {
+		if err := e.Next(); err != nil {
+			return err
+		}
+		if canAccess, _ := app.CanAccessRecord(e.Record, requestInfo, collection.ListRule); canAccess {
+			enqueueEvent("create", e.Record)
+		}
+		return nil
+	})
+
+	unsubUpdate := app.OnRecordUpdateRequest(hookTags...).BindFunc(func(e *core.RecordRequestEvent) error {
+		if err := e.Next(); err != nil {
+			return err
+		}
+		if canAccess, _ := app.CanAccessRecord(e.Record, requestInfo, collection.ListRule); canAccess {
+			enqueueEvent("update", e.Record)
+		}
+		return nil
+	})
+
+	unsubDelete := app.OnRecordDeleteRequest(hookTags...).BindFunc(func(e *core.RecordRequestEvent) error {
+		if err := e.Next(); err != nil {
+			return err
+		}
+		if canAccess, _ := app.CanAccessRecord(e.Record, requestInfo, collection.ListRule); canAccess {
+			enqueueEvent("delete", e.Record)
+		}
+		return nil
+	})
+
+	// Cleanup handlers when connection closes
+	defer func() {
+		app.OnRecordCreateRequest().Unbind(unsubCreate)
+		app.OnRecordUpdateRequest().Unbind(unsubUpdate)
+		app.OnRecordDeleteRequest().Unbind(unsubDelete)
+	}()
+
+	// Send initial connection event with Datastar format
+	clientId := fmt.Sprintf("datastar-%d", time.Now().UnixNano())
+	connectEvent := map[string]interface{}{
+		"clientId":   clientId,
+		"collection": collectionName,
+		"payload":    "datastar",
+	}
+	connectJson, _ := json.Marshal(connectEvent)
+	_, _ = fmt.Fprintf(re.Response, "event: PB_CONNECT\ndata: %s\n\n", connectJson)
+	re.Response.(http.Flusher).Flush()
+
+	// Keep connection open and send events
+	ctx := re.Request.Context()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case event, ok := <-events:
+			if !ok {
+				return nil
+			}
+
+			if invalidFilter {
+				continue
+			}
+
+			if event.Action != "delete" {
+				matches, err := recordMatchesFilter(event.Record.Id)
+				if err != nil {
+					continue
+				}
+				if !matches && event.Action != "create" {
+					event.Action = "delete"
+				} else if !matches {
+					continue
+				}
+			}
+
+			selector := `tr[data-id="` + event.Record.Id + `"]`
+
+			if event.Action == "delete" {
+				writeSSE("datastar-patch-elements", []string{
+					"selector " + selector,
+					"mode remove",
+				})
+				continue
+			}
+
+			rowHTML := applyRowAnimations(render.TableRowHTML(event.Record, columns))
+
+			if event.Action == "create" {
+				lines := []string{
+					"selector tbody",
+					"mode prepend",
+				}
+				lines = append(lines, formatElementsLines(rowHTML)...)
+				writeSSE("datastar-patch-elements", lines)
+				continue
+			}
+
+			lines := []string{
+				"selector " + selector,
+				"mode outer",
+			}
+			lines = append(lines, formatElementsLines(rowHTML)...)
+			writeSSE("datastar-patch-elements", lines)
+		}
+	}
 }

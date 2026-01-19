@@ -1,6 +1,7 @@
 package test
 
 import (
+	"net/url"
 	"strings"
 	"testing"
 
@@ -295,8 +296,8 @@ func TestStaticJS(t *testing.T) {
 	if contentType != "application/javascript; charset=utf-8" {
 		t.Errorf("Expected JS content type, got: %s", contentType)
 	}
-	if !strings.Contains(content, "updatePagination") {
-		t.Error("Expected updatePagination function")
+	if !strings.Contains(content, "window.searchTable") {
+		t.Error("Expected searchTable helper in table.js")
 	}
 }
 
@@ -601,5 +602,178 @@ func TestServerParamsPagination(t *testing.T) {
 				t.Errorf("Expected %s to contain %q, got %q", tt.selector, tt.expected, actual)
 			}
 		})
+	}
+}
+
+// === Datastar Migration Tests ===
+// These tests verify Datastar attributes are present in the rendered HTML
+
+func TestDatastarScriptIncluded(t *testing.T) {
+	html := render.TablePage("posts", nil, []string{"id", "title"}, "/pocketmd", "", render.ServerParams{}, nil, render.SEOData{})
+	doc := parseHTML(t, html)
+
+	// Datastar script should be included
+	script := doc.Find("script[src*='datastar']")
+	if script.Length() == 0 {
+		t.Error("Expected Datastar script to be included in HTML output")
+	}
+}
+
+func TestDatastarDataStore(t *testing.T) {
+	html := render.TablePage("posts", nil, []string{"id", "title"}, "/pocketmd", "", render.ServerParams{}, nil, render.SEOData{})
+	doc := parseHTML(t, html)
+
+	// data-store attribute should be present for state management
+	store := doc.Find("[data-store]")
+	if store.Length() == 0 {
+		t.Error("Expected data-store attribute for Datastar state management")
+	}
+}
+
+func TestDatastarCopyButtonWithDataOnClick(t *testing.T) {
+	// Create mock records with ID field
+	collection := core.NewBaseCollection("posts")
+	collection.Fields.Add(&core.TextField{Name: "title"})
+
+	records := []*core.Record{
+		core.NewRecord(collection),
+	}
+	records[0].Set("id", "test_id_123")
+	records[0].Set("title", "Test Post")
+
+	html := render.TablePage("posts", records, []string{"id", "title"}, "/pocketmd", "", render.ServerParams{}, nil, render.SEOData{})
+	doc := parseHTML(t, html)
+
+	// Copy buttons should have data-on:click attribute
+	copyBtns := doc.Find(".cell-copy-btn, .inline-copy-btn")
+	if copyBtns.Length() == 0 {
+		t.Error("Expected copy buttons in table")
+	}
+
+	found := false
+	copyBtns.Each(func(i int, s *goquery.Selection) {
+		if _, exists := s.Attr("data-on:click"); exists {
+			found = true
+		}
+	})
+
+	if !found {
+		t.Error("Expected copy buttons to have data-on:click attribute for Datastar")
+	}
+}
+
+func TestDatastarSearchWithDataOnInput(t *testing.T) {
+	html := render.TablePage("posts", nil, []string{"id", "title"}, "/pocketmd", "", render.ServerParams{}, nil, render.SEOData{})
+	doc := parseHTML(t, html)
+
+	// Search input should have data-model (Datastar binding) or data-on:input/data-on:keyup
+	searchInput := doc.Find("#global-search")
+	if searchInput.Length() == 0 {
+		t.Error("Expected global search input")
+	}
+
+	hasDatastarBinding := false
+	hasDatastarEvent := false
+	searchInput.Each(func(i int, s *goquery.Selection) {
+		if _, exists := s.Attr("data-model"); exists {
+			hasDatastarBinding = true
+		}
+		if _, exists := s.Attr("data-on:input"); exists {
+			hasDatastarEvent = true
+		}
+		if _, exists := s.Attr("data-on:keyup"); exists {
+			hasDatastarEvent = true
+		}
+	})
+
+	if !hasDatastarBinding && !hasDatastarEvent {
+		t.Error("Expected search input to have data-model, data-on:input, or data-on:keyup for Datastar")
+	}
+}
+
+func TestDatastarPaginationWithDataOnClick(t *testing.T) {
+	html := render.TablePage("posts", nil, []string{"id", "title"}, "/pocketmd", "", render.ServerParams{Page: 2}, nil, render.SEOData{})
+	doc := parseHTML(t, html)
+
+	// Pagination buttons should have data-on:click
+	paginationBtns := doc.Find("#prev-btn, #next-btn")
+	if paginationBtns.Length() == 0 {
+		t.Error("Expected pagination buttons")
+	}
+
+	found := false
+	paginationBtns.Each(func(i int, s *goquery.Selection) {
+		if _, exists := s.Attr("data-on:click"); exists {
+			found = true
+		}
+	})
+
+	if !found {
+		t.Error("Expected pagination buttons to have data-on:click for Datastar")
+	}
+}
+
+func TestDatastarSSEContainer(t *testing.T) {
+	html := render.TablePage("posts", nil, []string{"id", "title"}, "/pocketmd", "", render.ServerParams{}, nil, render.SEOData{})
+	doc := parseHTML(t, html)
+
+	// Container for SSE events should exist
+	sseContainer := doc.Find("[data-sse]")
+	if sseContainer.Length() == 0 {
+		t.Error("Expected data-sse attribute for real-time updates")
+	}
+}
+
+func TestDatastarSSEIncludesParams(t *testing.T) {
+	params := render.ServerParams{
+		Search:  "topicA",
+		Filter:  "views > 10",
+		Sort:    "-updated",
+		Page:    2,
+		PerPage: 100,
+	}
+	html := render.TablePage("posts", nil, []string{"id", "title"}, "/pocketmd", "", params, nil, render.SEOData{})
+	doc := parseHTML(t, html)
+
+	live := doc.Find("#live-indicator")
+	if live.Length() == 0 {
+		t.Fatal("Expected live indicator element")
+	}
+	sseURL, exists := live.Attr("data-sse")
+	if !exists {
+		t.Fatal("Expected data-sse attribute")
+	}
+
+	if !strings.Contains(sseURL, "search="+url.QueryEscape(params.Search)) {
+		t.Error("Expected data-sse to include search param")
+	}
+	if !strings.Contains(sseURL, "filter="+url.QueryEscape(params.Filter)) {
+		t.Error("Expected data-sse to include filter param")
+	}
+	if !strings.Contains(sseURL, "sort="+url.QueryEscape(params.Sort)) {
+		t.Error("Expected data-sse to include sort param")
+	}
+	if !strings.Contains(sseURL, "page=2") {
+		t.Error("Expected data-sse to include page param")
+	}
+	if !strings.Contains(sseURL, "per_page=100") {
+		t.Error("Expected data-sse to include per_page param")
+	}
+}
+
+func TestDatastarNoInlineOnclick(t *testing.T) {
+	html := render.TablePage("posts", nil, []string{"id", "title"}, "/pocketmd", "", render.ServerParams{}, nil, render.SEOData{})
+	doc := parseHTML(t, html)
+
+	// Verify no inline onclick handlers (should be replaced by data-on:click)
+	hasOnclick := false
+	doc.Find("tbody button").Each(func(i int, s *goquery.Selection) {
+		if _, exists := s.Attr("onclick"); exists {
+			hasOnclick = true
+		}
+	})
+
+	if hasOnclick {
+		t.Error("Found inline onclick handlers - should be using data-on:click for Datastar")
 	}
 }

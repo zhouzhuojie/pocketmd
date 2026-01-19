@@ -13,11 +13,11 @@ run = "golangci-lint run --fix"
 description = "Run linters with autofix"
 
 [tasks.codegen]
-run = ["templ generate", "go generate ./..."]
+run = ["templ generate", "bash scripts/gen_assets.sh"]
 description = "Generate templ and other code"
 
 [tasks.test]
-run = ["go test ./... -v"]
+run = ["go test ./... -v", "mise run e2e"]
 depends = ["codegen", "lint"]
 description = "Run tests"
 
@@ -30,3 +30,7 @@ run = [
   "go build -o ./tmp/main ./examples/seeding/main.go",
   "./tmp/main serve"
 ]
+
+[tasks.e2e]
+description = "Run Playwright realtime E2E test (no package.json required)"
+run = ["bash scripts/run_e2e.sh"]
