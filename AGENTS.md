@@ -14,6 +14,4 @@ A PocketBase plugin library that renders collection tables as markdown (for AI a
 
 ## More Details
 
-- [Project Structure](docs/agents/project-structure.md)
-- [Workflow & Assets](docs/agents/workflow.md)
 - [Product Behavior](docs/agents/product-behavior.md)
