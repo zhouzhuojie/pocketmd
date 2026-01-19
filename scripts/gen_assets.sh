@@ -28,7 +28,9 @@ for entry in "$static_dir"/*; do
   fi
 done
 
-declare -A assets
+style_hash=""
+table_hash=""
+tanstack_hash=""
 for filename in "${original_files[@]}"; do
   ext=".${filename##*.}"
   base="${filename%$ext}"
@@ -36,7 +38,11 @@ for filename in "${original_files[@]}"; do
   short_hash="${hash:0:16}"
   hashed_name="${base}.${short_hash}${ext}"
   cp "${static_dir}/${filename}" "${static_dir}/${hashed_name}"
-  assets["$filename"]="$hashed_name"
+  case "$filename" in
+    "style.css") style_hash="$hashed_name" ;;
+    "table.js") table_hash="$hashed_name" ;;
+    "tanstack-table.esm.js") tanstack_hash="$hashed_name" ;;
+  esac
 done
 
 cat > "$output_file" <<EOF
@@ -46,9 +52,9 @@ package render
 
 // Static asset filenames with content hashes for cache busting.
 const (
-	StyleHash    = "${assets[style.css]}"
-	TableJSHash  = "${assets[table.js]}"
-	TanstackHash = "${assets[tanstack-table.esm.js]}"
+	StyleHash    = "${style_hash}"
+	TableJSHash  = "${table_hash}"
+	TanstackHash = "${tanstack_hash}"
 )
 
 func assetName(filename string) string {
