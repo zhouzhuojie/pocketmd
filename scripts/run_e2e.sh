@@ -1,37 +1,31 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-lsof -t -i:8090 -sTCP:LISTEN | xargs -r kill || true
 rm -rf ./tmp
-mise exec -- go build -o ./tmp/main ./examples/seeding/main.go
-./tmp/main serve >/tmp/pocketmd-e2e.log 2>&1 &
-SERVER_PID=$!
+POCKETMD_DEV_LOG="/tmp/pocketmd-e2e.log" \
+POCKETMD_DEV_WAIT=1 \
+  bash scripts/dev_serve.sh
 
+SERVER_PID="$(cat ./tmp/dev.pid)"
 cleanup() {
-  kill "$SERVER_PID" >/dev/null 2>&1 || true
+  if [[ -n "${SERVER_PID:-}" ]]; then
+    kill "$SERVER_PID" >/dev/null 2>&1 || true
+  fi
 }
 trap cleanup EXIT
 
-ready=0
-for _ in $(seq 1 30); do
-  if curl -fsS http://localhost:8090/pocketmd/posts >/dev/null; then
-    ready=1
-    break
-  fi
-  sleep 1
-done
+cd test
 
-if [ "$ready" -ne 1 ]; then
-  echo "Dev server failed to start"
-  tail -n 200 /tmp/pocketmd-e2e.log || true
-  exit 1
+if [ -f package-lock.json ]; then
+  npm ci --no-audit --no-fund
+else
+  npm install --no-audit --no-fund
 fi
 
 if [ "${CI:-}" = "true" ]; then
-  npx -y -p playwright@1.57.0 playwright install --with-deps chromium
+  npx playwright install --with-deps chromium
 else
-  npx -y -p playwright@1.57.0 playwright install chromium
+  npx playwright install chromium
 fi
-NODE_PATH=$(npx -y -p playwright@1.57.0 node -e "const path=require('path'); const bin=(process.env.PATH||'').split(':').find(p=>p.includes('_npx')); console.log(path.resolve(bin,'..'));")
-export NODE_PATH
-npx -y -p playwright@1.57.0 node test/browser_test.js
+
+node browser_test.js

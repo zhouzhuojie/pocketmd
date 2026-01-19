@@ -4,6 +4,10 @@ golangci-lint = "2.8.0"
 
 "go:github.com/a-h/templ/cmd/templ" = "v0.3.977"
 
+# ----------------------------
+# Tasks
+# ----------------------------
+
 [tasks.default]
 alias = "dev"
 description = "Default task: run dev"
@@ -13,22 +17,45 @@ run = "golangci-lint run --fix"
 description = "Run linters with autofix"
 
 [tasks.codegen]
-run = ["templ generate", "bash scripts/gen_assets.sh"]
 description = "Generate templ and other code"
+run = [
+  "templ generate",
+  "bash scripts/gen_assets.sh",
+]
+sources = [
+  "render/**/*.templ",
+  "render/static/style.css",
+  "render/static/table.js",
+  "render/static/tanstack-table.esm.js",
+  "render/static/favicon.ico",
+  "scripts/gen_assets.sh",
+]
+outputs = [
+  "render/view_templ.go",
+  "render/static_assets.go",
+  "render/static/*.*.*",
+]
 
 [tasks.test]
-run = ["go test ./... -v", "mise run e2e"]
 depends = ["codegen", "lint"]
 description = "Run tests"
+run = [
+  "go test ./... -v",
+  "mise run e2e",
+]
 
 [tasks.dev]
-description = "Run dev server with seeding example"
-depends = ["codegen", "lint"]
+description = "Run dev server with watch (Go + static assets)"
+# Uses watchexec via `mise watch` to restart on source changes.
 run = [
-  "sh -c 'lsof -t -i:8090 -sTCP:LISTEN | xargs -r kill'",
-  "rm -rf ./tmp",
-  "go build -o ./tmp/main ./examples/seeding/main.go",
-  "./tmp/main serve"
+  "bash scripts/dev_watch.sh",
+]
+
+[tasks."dev:serve"]
+description = "Build and serve once (used by watcher)"
+depends = ["codegen"]
+run = [
+  "bash scripts/dev_serve.sh"
 ]
 
 [tasks.e2e]

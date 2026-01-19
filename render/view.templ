@@ -24,7 +24,7 @@ templ SortIcon(direction string) {
 
 // Inline copy button for ID column - replaces dropdown with simple copy symbol
 templ InlineCopyButton(recordId string) {
-	<button class="inline-copy-btn" data-id={ recordId } title="Copy MD/JSON" data-on:click={ fmt.Sprintf("openRecordPanel('%s')", recordId) }>
+	<button class="inline-copy-btn" data-id={ recordId } title="Copy MD/JSON" aria-label="Open record details and copy options" data-on:click={ fmt.Sprintf("openRecordPanel('%s')", recordId) }>
 		<span class="copy-symbol">⧉</span>
 	</button>
 }
@@ -149,24 +149,24 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 					<div class="input-bar">
 						<div class="input-group search-group">
 							<span class="prefix">/</span>
-							<input type="text" id="global-search" class="bare-input" placeholder="search..." 
+							<input type="text" id="global-search" class="bare-input" placeholder="search…" aria-label="Search records" 
 								value={ params.Search } autocomplete="off" 
 								data-model="search"
 								data-on:keydown.enter="searchTable($search)"
 							/>
 							if params.Search != "" {
-								<button id="search-clear" class="clear-btn" data-on:click="clearSearch()">×</button>
+								<button id="search-clear" class="clear-btn" aria-label="Clear search" data-on:click="clearSearch()">×</button>
 							}
 						</div>
 
 						<div class="input-group filter-group">
 							<span class="prefix">∇</span>
-							<input type="text" id="filter-input" class="bare-input" placeholder="filter expr..." value={ params.Filter } autocomplete="off" class={ templ.KV("input-error", params.Error != "") } 
+							<input type="text" id="filter-input" class="bare-input" placeholder="filter expr…" aria-label="Filter expression" value={ params.Filter } autocomplete="off" class={ templ.KV("input-error", params.Error != "") } 
 								data-model="filter"
 								data-on:keydown.enter="filterTable($filter)"
 							/>
 							if params.Filter != "" {
-								<button id="filter-clear" class="clear-btn" data-on:click="filterTable('')">×</button>
+								<button id="filter-clear" class="clear-btn" aria-label="Clear filter" data-on:click="filterTable('')">×</button>
 							}
 							if params.Error != "" {
 								<span class="error-badge">!</span>
@@ -177,17 +177,17 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 					</div>
 
 					<div class="pagination-container">
-						<select id="per-page-select" class="select-input">
+						<select id="per-page-select" class="select-input" aria-label="Rows per page">
 							for _, n := range []int{50, 100, 200, 500} {
 								<option value={ fmt.Sprintf("%d", n) } selected?={ params.PerPage == n }>{ fmt.Sprintf("%d", n) }</option>
 							}
 						</select>
 						<div class="pagination-controls">
-							<button class="btn" id="prev-btn" disabled?={ params.Page <= 1 } data-on:click="prevPage()">&lt;</button>
+							<button class="btn" id="prev-btn" aria-label="Previous page" disabled?={ params.Page <= 1 } data-on:click="prevPage()">&lt;</button>
 							<span class="page-info">{ fmt.Sprintf("%d", params.Page) }</span>
-							<button class="btn" id="next-btn" data-on:click="nextPage()">&gt;</button>
+							<button class="btn" id="next-btn" aria-label="Next page" data-on:click="nextPage()">&gt;</button>
 						</div>
-						<button class="btn" id="copy-curl-btn" title="Copy cURL command for markdown output">cURL</button>
+						<button class="btn" id="copy-curl-btn" aria-label="Copy cURL command for markdown output" title="Copy cURL command for markdown output">cURL</button>
 					</div>
 				</div>
 			</header>
@@ -196,7 +196,7 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 				<table id="data">
 					<thead>
 						<tr>
-							<th data-col="id" class="id-column">
+							<th data-col="id" class="id-column" role="button" tabindex="0" aria-label="Sort by id">
 								<div class="th-content">
 									id
 									if params.Sort == "id" {
@@ -208,7 +208,7 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 							</th>
 							for _, col := range columns {
 								if col != "id" {
-									<th data-col={ col } class={ templ.KV("active-sort", strings.Contains(params.Sort, col)) }>
+									<th data-col={ col } class={ templ.KV("active-sort", strings.Contains(params.Sort, col)) } role="button" tabindex="0" aria-label={ fmt.Sprintf("Sort by %s", col) }>
 										<div class="th-content">
 											{ col }
 											if params.Sort == col {
@@ -251,7 +251,7 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 		<div id="side-panel" class="side-panel">
 			<div class="side-panel-header">
 				<span class="side-panel-title" id="side-panel-title">Record Details</span>
-				<button class="side-panel-close" id="side-panel-close">×</button>
+				<button class="side-panel-close" id="side-panel-close" aria-label="Close record details">×</button>
 			</div>
 			<div class="side-panel-content">
 				
@@ -265,21 +265,21 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 					
 					// Request Block
 					<div class="terminal-block">
-						<div class="terminal-header">
-							<span>$ REQUEST</span>
-							<button class="icon-copy-btn" id="copy-curl-md" title="Copy Command">
-								<span class="copy-symbol">⧉</span>
-							</button>
-						</div>
+							<div class="terminal-header">
+								<span>$ REQUEST</span>
+								<button class="icon-copy-btn" id="copy-curl-md" title="Copy Command" aria-label="Copy markdown request cURL">
+									<span class="copy-symbol">⧉</span>
+								</button>
+							</div>
 						<pre class="terminal-code" id="curl-md-code"></pre>
 					</div>
 
 					// Response Block
 					<div class="preview-block">
-						<div class="preview-header">
-							<span>RESPONSE PREVIEW</span>
-							<button class="text-copy-btn" id="copy-md-result">Copy Output</button>
-						</div>
+							<div class="preview-header">
+								<span>RESPONSE PREVIEW</span>
+								<button class="text-copy-btn" id="copy-md-result" aria-label="Copy markdown response">Copy Output</button>
+							</div>
 						<pre class="preview-code" id="md-result"></pre>
 					</div>
 				</div>
@@ -294,21 +294,21 @@ templ TableView(collection string, records []*core.Record, columns []string, pre
 					
 					// Request Block
 					<div class="terminal-block">
-						<div class="terminal-header">
-							<span>$ REQUEST</span>
-							<button class="icon-copy-btn" id="copy-curl-json" title="Copy Command">
-								<span class="copy-symbol">⧉</span>
-							</button>
-						</div>
+							<div class="terminal-header">
+								<span>$ REQUEST</span>
+								<button class="icon-copy-btn" id="copy-curl-json" title="Copy Command" aria-label="Copy JSON request cURL">
+									<span class="copy-symbol">⧉</span>
+								</button>
+							</div>
 						<pre class="terminal-code" id="curl-json-code"></pre>
 					</div>
 
 					// Response Block
 					<div class="preview-block">
-						<div class="preview-header">
-							<span>RESPONSE PREVIEW</span>
-							<button class="text-copy-btn" id="copy-json-result">Copy Output</button>
-						</div>
+							<div class="preview-header">
+								<span>RESPONSE PREVIEW</span>
+								<button class="text-copy-btn" id="copy-json-result" aria-label="Copy JSON response">Copy Output</button>
+							</div>
 						<pre class="preview-code" id="json-result"></pre>
 					</div>
 				</div>
@@ -365,7 +365,7 @@ templ LandingView(collections []string, prefix string) {
 					<p>Select a collection to view</p>
 					<div class="input-group landing-search-group" style="margin-top: 1rem; border: 1px solid var(--border-main); padding: 5px 10px;">
 						<span class="prefix">/</span>
-						<input type="text" id="landing-search" class="bare-input" placeholder="filter collections..." autocomplete="off" />
+						<input type="text" id="landing-search" class="bare-input" placeholder="filter collections…" aria-label="Filter collections" autocomplete="off" />
 					</div>
 				</div>
 				<ul class="collection-list" id="collection-list">
@@ -387,7 +387,7 @@ templ LandingView(collections []string, prefix string) {
 					<div class="terminal-block" style="margin-bottom: 0.5rem;">
 						<div class="terminal-header">
 							<span>MD: LIST COLLECTIONS</span>
-							<button class="icon-copy-btn" id="copy-landing-curl-md" title="Copy Command">
+							<button class="icon-copy-btn" id="copy-landing-curl-md" title="Copy Command" aria-label="Copy markdown collections cURL">
 								<span class="copy-symbol">⧉</span>
 							</button>
 						</div>
@@ -397,7 +397,7 @@ templ LandingView(collections []string, prefix string) {
 					<div class="terminal-block">
 						<div class="terminal-header">
 							<span>JSON: LIST COLLECTIONS</span>
-							<button class="icon-copy-btn" id="copy-landing-curl-json" title="Copy Command">
+							<button class="icon-copy-btn" id="copy-landing-curl-json" title="Copy Command" aria-label="Copy JSON collections cURL">
 								<span class="copy-symbol">⧉</span>
 							</button>
 						</div>
@@ -474,8 +474,7 @@ templ LandingView(collections []string, prefix string) {
 					}
 				});
 
-				// Auto-focus the landing search
-				document.getElementById('landing-search').focus();
+				// Avoid auto-focus to prevent unexpected mobile keyboard popups
 			</script>
 		</div>
 	</body>

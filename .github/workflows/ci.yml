@@ -22,8 +22,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: "npm"
+          cache-dependency-path: test/package-lock.json
       - uses: jdx/mise-action@v2
         with:
           install: true
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('test/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-
       - name: Run tests
         run: mise run test

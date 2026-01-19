@@ -432,6 +432,13 @@
         applySortIndicator();
         applyParamAndNavigate('sort', newSort);
       });
+
+      th.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          th.click();
+        }
+      });
     });
 
     // Apply sort indicator

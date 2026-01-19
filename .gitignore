@@ -12,6 +12,8 @@ go.work
 tmp/
 bin/
 
+# Test
+/test/node_modules/
 
 # PocketBase
 pb_data/

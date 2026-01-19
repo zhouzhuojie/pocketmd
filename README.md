@@ -101,10 +101,17 @@ Prerequisites: [mise](https://mise.jdx.dev).
 
 ```bash
 mise install      # Install dependencies
-mise run dev      # Start dev server (http://localhost:8090/pocketmd)
+mise run dev      # Start dev server w/ file watcher (http://localhost:8090/pocketmd)
 mise run codegen  # Regenerate templates/assets
-mise run e2e      # Run Playwright E2E (npx, no package.json)
+mise run e2e      # Run Playwright E2E (uses ./test package.json)
 mise run test     # Run unit tests + E2E (starts its own dev server)
+```
+
+Note: `mise run dev` uses `mise watch`, which requires `watchexec`.
+Install once with:
+
+```bash
+mise use -g watchexec@latest
 ```
 
 ## License

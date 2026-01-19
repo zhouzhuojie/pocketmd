@@ -1,0 +1,13 @@
+{
+  "name": "pocketmd-e2e",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Playwright dependencies for PocketMD E2E tests",
+  "devDependencies": {
+    "@playwright/test": "1.57.0",
+    "playwright": "1.57.0"
+  },
+  "scripts": {
+    "e2e": "node browser_test.js"
+  }
+}
