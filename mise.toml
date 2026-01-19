@@ -61,3 +61,10 @@ run = [
 [tasks.e2e]
 description = "Run Playwright realtime E2E test (no package.json required)"
 run = ["bash scripts/run_e2e.sh"]
+
+[tasks."examples:build"]
+description = "Build all examples"
+run = [
+  "mkdir -p ./tmp/examples",
+  "go build -o ./tmp/examples ./examples/...",
+]

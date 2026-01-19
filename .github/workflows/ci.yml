@@ -34,5 +34,7 @@ jobs:
           key: ${{ runner.os }}-playwright-${{ hashFiles('test/package-lock.json') }}
           restore-keys: |
             ${{ runner.os }}-playwright-
+      - name: Build examples
+        run: mise run examples:build
       - name: Run tests
         run: mise run test
