@@ -11,6 +11,41 @@ PocketMD is a dual-mode interface for PocketBase: HTML tables for humans and Mar
   <img src="docs/screenshots/side_panel.png" width="80%" />
 </p>
 
+## Understanding Collections
+
+PocketMD exposes your PocketBase collections through a configurable whitelist. When you register PocketMD, you specify which collections (tables) are accessible via the `/pocketmd/` endpoints.
+
+### Collection Configuration
+
+The `Collections` array in the options defines the whitelist:
+
+```go
+Collections: []pocketmd.CollectionConfig{
+    {Name: "posts"},              // Exact match: only the "posts" collection
+    {Name: "public_*"},           // Pattern match: any collection starting with "public_"
+},
+```
+
+**Supported collection names:**
+- **Exact name**: `{Name: "posts"}` — exposes only the `posts` collection
+- **Pattern matching**: `{Name: "public_*"}` — exposes `public_posts`, `public_comments`, etc.
+- **Wildcard**: `{Name: "*"}` — exposes all collections
+
+### URL Structure
+
+Once configured, PocketMD creates endpoints following this pattern:
+
+| Endpoint | Description |
+|----------|-------------|
+| `/pocketmd/` | Landing page listing all whitelisted collections |
+| `/pocketmd/{collection}` | View all records in a specific collection |
+| `/pocketmd/{collection}/{id}` | View a single record by ID |
+
+**Using the example configuration above:**
+- `/pocketmd/` → shows: `posts`, `public_posts`, `public_comments`, etc.
+- `/pocketmd/posts` → views all records in the `posts` collection
+- `/pocketmd/public_posts` → views all records in the `public_posts` collection
+
 ## Integration
 
 1. Install: `go get github.com/zhouzhuojie/pocketmd`
@@ -40,9 +75,15 @@ func main() {
 }
 ```
 
-## AI agent usage
+## AI Agent Usage
 
-Agents can negotiate content type to keep context use low.
+Agents can access any whitelisted collection by its name. The `{collection}` segment in the URL corresponds to the collection names you configured in the `Collections` array.
+
+For example, with `{Name: "posts"}` configured, the endpoint `/pocketmd/posts` exposes that collection.
+
+### Accessing Whitelisted Collections
+
+Agents can negotiate content type to keep context use low. The URL path `/pocketmd/posts` corresponds to the `posts` collection configured in the whitelist.
 
 ### 1. Markdown (optimized)
 **Request**:
@@ -71,6 +112,8 @@ curl -H "Accept: application/json" http://localhost:8090/pocketmd/posts
   "totalItems": 1
 }
 ```
+
+The `collection` field indicates which collection was accessed (e.g., `posts`, `public_posts`, etc.).
 
 ### Efficiency comparison (50 records)
 | Format | Structure | Tokens (approx) | Savings |
